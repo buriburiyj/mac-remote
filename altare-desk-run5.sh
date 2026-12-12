@@ -331,6 +331,28 @@ if ! pgrep -f "websockify --web" >/dev/null; then
   sleep 2
 fi
 
+# ---------- 8) 첫 화면 안내문 + 새 셀에서 자동 실행 ----------
+cat >/root/.desk-welcome <<'W'
+
+  안녕 예준! 여기는 클라우드 리눅스 PC(Altare)야.
+  ────────────────────────────────────────────
+   · 아래 독 :  터미널 · 내 파일 · 메모장 · 시스템 정보
+   · 위쪽 바 :  왼쪽 [메뉴] 단추, 오른쪽 시계·상태
+   · 화면 빈 곳을 길게 누르면 메뉴가 떠 (창 닫기 · 화면 새로 고침)
+   · 폰에서는 두 손가락으로 벌리면 글씨가 커져
+
+W
+if ! grep -q 'desk-welcome' /root/.bashrc 2>/dev/null; then
+  printf '[ -f /root/.desk-welcome ] && [ -n "$PS1" ] && cat /root/.desk-welcome\n' >>/root/.bashrc
+fi
+# 예전(run4) 자동 실행 줄을 지우고 run5 로 교체
+if grep -q 'desk-run4' /root/.bashrc 2>/dev/null; then
+  grep -v 'desk-run4' /root/.bashrc >/tmp/bc && mv /tmp/bc /root/.bashrc
+fi
+if ! grep -q 'desk-autostart' /root/.bashrc 2>/dev/null; then
+  printf 'nohup bash /root/desk-run5.sh >/dev/null 2>&1 & # desk-autostart\n' | cat - /root/.bashrc >/tmp/bc && mv /tmp/bc /root/.bashrc
+fi
+
 echo "--- 프로세스"
 pgrep -af "Xvnc|openbox|tint2|websockify|xfce4-terminal" | cut -c1-70
 echo "--- 확인"
