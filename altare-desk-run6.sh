@@ -413,6 +413,15 @@ if ! grep -q '^setsid bash /root/desk-run6.sh.*desk-autostart' /root/.bashrc 2>/
 fi
 
 echo "--- 프로세스"
-pgrep -af "Xvnc|openbox|tint2|websockify|xfce4-terminal" | cut -c1-70
+pgrep -af "Xvnc|openbox|lxpanel|websockify|xfce4-terminal" | cut -c1-70
+# 상태 보고(공개 읽기용 사본 — 비밀 없음)
+if [ -d /usr/share/novnc ]; then
+  { echo "== $(date '+%F %T')"
+    echo "lxpanel=$(pgrep -c -x lxpanel) term=$(pgrep -c -x xfce4-terminal) webs=$(pgrep -fc 'websockify --web') openbox=$(pgrep -c -x openbox)"
+    echo "url=$(cat /root/desk-url.txt 2>/dev/null)"
+    tail -3 "$LOGD/lxpanel-top.log" 2>/dev/null
+  } >/usr/share/novnc/r.txt 2>&1
+  chmod 644 /usr/share/novnc/r.txt
+fi
 echo "--- 확인"
 curl -s -o /dev/null -w "novnc_http=%{http_code}\n" http://127.0.0.1:6080/vnc.html
