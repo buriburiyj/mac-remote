@@ -4,9 +4,9 @@
 #   · 배경화면 그라데이션, 한국어 라벨/폰트, noVNC(websockify)
 # 비밀번호 파일이 없으면 데스크톱을 띄우지 않는다(열린 채로 노출되는 것을 막기 위해).
 set -u
-# 동시 실행 방지
-exec 9>/tmp/desk-run.lock
-flock -w 60 9 || exit 0
+# 동시 실행 방지(잠깐만 기다리고, 못 잡아도 그냥 진행 — 모든 단계는 반복해도 안전)
+exec 9>/tmp/desk-run6.lock
+flock -w 20 9 || true
 export DISPLAY=:1
 if locale -a 2>/dev/null | grep -qi "^ko_KR"; then export LANG=ko_KR.UTF-8; else export LANG=C.UTF-8; fi
 LOGD=/root/desk-logs
