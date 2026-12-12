@@ -800,8 +800,15 @@ function init(RFB) {
   setMode('trackpad', true);
   syncViewport();
   placeCursor(false);
-  setStatus('연결하는 중…');
-  open();
+  // 페이지를 열자마자 접속하면 비밀번호를 넣기 전에 쌓이는 연결이 Xvnc 블랙리스트를 부를 수 있다.
+  // 그래서 기본은 '연결 누를 때 접속'이고, ?autoconnect=1 일 때만 먼저 붙어 비밀번호를 묻는다.
+  const AUTOCONNECT = /(?:^|[?&])autoconnect=1(?:&|$)/.test(location.search);
+  if (AUTOCONNECT) {
+    setStatus('연결하는 중…');
+    open();
+  } else {
+    showLogin('', '비밀번호를 입력하면 바로 연결돼요.');
+  }
 
   /* 디버그용 손잡이 (주소에 ?debug=1 일 때만) */
   if (DEBUG) {
