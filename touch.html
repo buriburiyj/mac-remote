@@ -333,29 +333,22 @@ function init(RFB) {
 
   /* ---------------- 제스처 ---------------- */
   let g = null;
-  let dragArmed = false;
-  let dragArmTimer = null;
   let lastTap = { t: 0, x: 0, y: 0 };
   let mouseDown = false;
 
   function click(mask) { send.pointer(S.cx, S.cy, mask); send.pointer(S.cx, S.cy, 0); }
 
-  function armDrag() {
-    dragArmed = true;
-    clearTimeout(dragArmTimer);
-    dragArmTimer = setTimeout(() => { dragArmed = false; }, 4000);
-    flash('드래그 준비 · 손가락으로 끌어');
-  }
-
   function startSingle(p) {
     const direct = S.mode === 'direct';
-    const drag = S.dragLock || dragArmed;
-    if (dragArmed) { dragArmed = false; clearTimeout(dragArmTimer); }
+    const t = now();
+    // 직전 탭과 빠르게 이어지면(더블탭) 이번 터치는 끌기로 전환할 수 있다
+    const dbl = !direct && (t - lastTap.t < 340) &&
+                Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 44;
     if (direct) { S.cx = p.x; S.cy = p.y; }
     placeCursor(true);
     g = { kind: direct ? 'direct' : 'track', sx: p.x, sy: p.y, lx: p.x, ly: p.y,
-          t0: now(), moved: false, drag: drag };
-    send.pointer(S.cx, S.cy, drag ? 1 : 0);
+          t0: t, moved: false, dbl: dbl, dragging: !!S.dragLock };
+    send.pointer(S.cx, S.cy, S.dragLock ? 1 : 0);
   }
 
   function moveSingle(p) {
@@ -366,44 +359,32 @@ function init(RFB) {
 
     if (g.kind === 'direct') {
       S.cx = p.x; S.cy = p.y;
-      placeCursor(true);
-      send.pointer(S.cx, S.cy, (g.drag || S.dragLock) ? 1 : 0);
-      return;
+    } else {
+      const gain = 1.3;
+      S.cx += dx * gain;
+      S.cy += dy * gain;
     }
-    const gain = 1.3;
-    S.cx += dx * gain;
-    S.cy += dy * gain;
     placeCursor(true);
-    send.pointer(S.cx, S.cy, (g.drag || S.dragLock) ? 1 : 0);
+
+    // 더블탭 뒤 끌기 또는 직접터치로 끌기 → 버튼을 누른 채로 이동
+    if (!g.dragging && g.moved && (g.kind === 'direct' || g.dbl)) g.dragging = true;
+    send.pointer(S.cx, S.cy, g.dragging ? 1 : 0);
   }
 
   function endSingle() {
     const gg = g;
     g = null;
     if (!gg) return;
-    const held = S.dragLock || gg.drag;
-
-    if (held) {
-      // 더블탭 드래그는 손을 떼면 버튼을 놓는다. 고정 드래그(토글)는 계속 누른 상태 유지
-      if (gg.drag && !S.dragLock) send.pointer(S.cx, S.cy, 0);
-      return;
-    }
     const dt = now() - gg.t0;
-    if (gg.kind === 'direct') {
-      if (!gg.moved && dt < 500) click(1);
+
+    if (gg.dragging) {
+      if (!S.dragLock) send.pointer(S.cx, S.cy, 0);
       return;
     }
     if (gg.moved || dt > 420) return;
 
-    const t = now();
-    const near = Math.hypot(gg.sx - lastTap.x, gg.sy - lastTap.y) < 44;
-    if (t - lastTap.t < 340 && near) {
-      lastTap.t = 0;
-      armDrag();
-    } else {
-      click(1);
-      lastTap = { t: t, x: gg.sx, y: gg.sy };
-    }
+    click(1);                                   // 한 번 탭 = 좌클릭
+    if (gg.kind === 'track') lastTap = { t: now(), x: gg.sx, y: gg.sy };
   }
 
   function startTwo(touches) {
@@ -484,7 +465,7 @@ function init(RFB) {
 
   padEl.addEventListener('touchcancel', (e) => {
     if (g && g.kind === 'two') { g = null; return; }
-    if (g && (S.dragLock || g.drag)) send.pointer(S.cx, S.cy, 0);
+    if (g && g.dragging && !S.dragLock) send.pointer(S.cx, S.cy, 0);
     g = null;
   }, { passive: false });
 
@@ -864,16 +845,18 @@ function init(RFB) {
         ok('두 손가락 스크롤 → 휠 위(0x08)', m4.indexOf(8) >= 0, m4.join(','));
         ok('두 손가락 스크롤 → 휠 아래(0x10)', m4.indexOf(16) >= 0, m4.join(','));
 
-        // 5) 더블탭 후 드래그
+        // 5) 더블탭 = 두 번 클릭, 이어서 끌면 드래그
         S.cx = 800; S.cy = 500; lastTap = { t: 0, x: 0, y: 0 }; clearLog();
         dispatch('touchstart', [{ x: 800, y: 500 }]); dispatch('touchend', [], [{ x: 800, y: 500 }]);
         dispatch('touchstart', [{ x: 800, y: 500 }]); dispatch('touchend', [], [{ x: 800, y: 500 }]);
+        const dblClicks = masks().filter((m) => m === 1).length;
+        ok('더블탭 → 두 번 클릭', dblClicks === 2, dblClicks);
+        clearLog();
         dispatch('touchstart', [{ x: 800, y: 500 }]);
         dispatch('touchmove', [{ x: 830, y: 520 }]);
-        dispatch('touchend', [], [{ x: 830, y: 520 }]);
-        const m5 = masks();
-        ok('더블탭 드래그 → 버튼 누른 채 이동(mask 1)', m5.indexOf(1) >= 0, m5.join(','));
-        ok('더블탭 드래그 → 놓으면 mask 0', m5[m5.length - 1] === 0, m5.join(','));
+        dispatch('touchmove', [{ x: 860, y: 540 }]);
+        dispatch('touchend', [], [{ x: 860, y: 540 }]);
+        ok('이어서 끌면 마우스 누른 채 드래그', masks().join(',') === '0,1,1,0', masks().join(','));
 
         // 6) 키보드
         clearLog();
@@ -911,6 +894,12 @@ function init(RFB) {
         const p8 = ptr();
         ok('직접터치 → 손가락 위치로 포인터', p8.some((e) => e.x === 300 && e.y === 300), p8.length);
         ok('직접터치 탭 → 클릭', p8.some((e) => e.mask === 1), p8.map((e) => e.mask).join(','));
+        clearLog();
+        dispatch('touchstart', [{ x: 300, y: 300 }]);
+        dispatch('touchmove', [{ x: 340, y: 320 }]);
+        dispatch('touchmove', [{ x: 380, y: 340 }]);
+        dispatch('touchend', [], [{ x: 380, y: 340 }]);
+        ok('직접터치로 끌기 → 버튼 누른 채 이동', masks().join(',') === '0,1,1,0', masks().join(','));
         setMode('trackpad', true);
 
         // 9) 툴바 버튼
