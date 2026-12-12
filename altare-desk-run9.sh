@@ -342,8 +342,7 @@ setsid lxpanel -p dock >>"$LOGD/lxpanel-dock.log" 2>&1 &
 sleep 3
 
 # ---------- 6) 기본 창: 터미널 하나 ----------
-pkill -x xfce4-terminal 2>/dev/null
-sleep 1
+# 이미 떠 있으면 건드리지 않는다(15분마다 창이 사라지지 않게)
 if ! pgrep -x xfce4-terminal >/dev/null; then
   setsid xfce4-terminal --title=터미널 --maximize \
     --font="Noto Sans Mono CJK KR 12" \
