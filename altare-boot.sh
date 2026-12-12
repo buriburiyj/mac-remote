@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Altare 샌드박스 부팅/스케줄 진입점 — 데스크톱(XFCE+noVNC)과 cloudflared 터널을 보장하고
-# 현재 공개 주소를 /root/desk-url.txt 에 적는다.
+# Altare 샌드박스 진입점 — 데스크톱(Xvnc+noVNC)과 cloudflared 터널을 보장하고
+# 현재 공개 주소를 /root/desk-url.txt 에 적는다. 스케줄(1분/주기)에서 반복 호출해도 안전하다.
 LOGD=/root/desk-logs
 mkdir -p "$LOGD"
 BASE=https://raw.githubusercontent.com/buriburiyj/mac-remote/crd-host
 
-[ -s /root/desk-run.sh ] || curl -fsSL "$BASE/altare-desk-run.sh" -o /root/desk-run.sh
-[ -s /root/desk-tunnel.sh ] || curl -fsSL "$BASE/altare-desk-tunnel.sh" -o /root/desk-tunnel.sh
+curl -fsSL "$BASE/altare-desk-run2.sh" -o /root/desk-run2.sh || exit 1
+curl -fsSL "$BASE/altare-desk-tunnel.sh" -o /root/desk-tunnel.sh || exit 1
 
-bash /root/desk-run.sh >>"$LOGD/boot.log" 2>&1
+bash /root/desk-run2.sh >>"$LOGD/boot.log" 2>&1
 bash /root/desk-tunnel.sh >>"$LOGD/boot.log" 2>&1
 
 URL=$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$LOGD/cloudflared.log" 2>/dev/null | tail -1)
