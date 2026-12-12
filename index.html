@@ -49,7 +49,7 @@ async function load(){const c=C();
   if(m){last=`${m[1]}-${m[2]} ${m[3]} (한국시간)`;
    const t=new Date(`${new Date().getFullYear()}-${m[1]}-${m[2]}T${m[3]}+09:00`);
    const ago=Math.round((Date.now()-t)/60000);
-   if(ago>40)warn=`<br><b style="color:#ff6b6b">${ago}분째 응답 없음: 맥 상태 확인 필요</b>`;}
+   if(ago>20)warn=`<br><b style="color:#ff6b6b">${ago}분째 응답 없음: 맥 상태 확인 필요</b>`;}
   $('st').innerHTML=`<div class="big">${awake?'● 깨어 있음 (접속 가능)':'○ 대기 중'}</div>${st}<br>마지막 확인: ${last}<br>다음 자동 확인: ${nx}${warn}`;
  }catch(e){$('st').textContent='불러오기 실패: '+e.message;}}
 async function send(cmd){$('msg').textContent='보내는 중…';
