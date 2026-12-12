@@ -269,17 +269,13 @@ execp_centered = 0
 execp_icon_w = 0
 
 time1_format = %H:%M
-time1_font = Noto Sans CJK KR Bold 10
+time1_font = Noto Sans CJK KR 10
 clock_font_color = #ffffff 100
 clock_padding = 8 2 8
 clock_background_id = 0
 
-#-----Backgrounds
+#-----Backgrounds (이 환경의 tint2는 배경을 여러 개 정의하면 세그폴트가 나서 하나만 쓴다)
 background_color = #16171d 92
-border_color = #ffffff 0
-rounded = 0
-border_width = 0
-background_color = #ffffff 0
 RC
 
 cat >/root/.config/tint2/dockrc <<'RC'
@@ -307,9 +303,6 @@ launcher_item_app = /root/.local/share/applications/desk-sysinfo.desktop
 
 #-----Backgrounds
 background_color = #101118 78
-border_color = #ffffff 26
-rounded = 1
-border_width = 1
 RC
 
 # 상태 표시 스크립트 (상단바 오른쪽 문구)
