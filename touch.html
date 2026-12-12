@@ -809,8 +809,157 @@ function init(RFB) {
 
   /* 디버그용 손잡이 (주소에 ?debug=1 일 때만) */
   if (DEBUG) {
+    // ---- 셀프테스트: 실제 터치 핸들러에 합성 이벤트를 넣어 동작을 검사한다 ----
+    function dispatch(type, pts, changed) {
+      const mk = (p, i) => new Touch({ identifier: i + 1, target: padEl, clientX: p.x, clientY: p.y,
+        pageX: p.x, pageY: p.y, screenX: p.x, screenY: p.y, radiusX: 1, radiusY: 1, force: 1 });
+      const touches = pts.map(mk);
+      const ch = (changed || pts).map(mk);
+      padEl.dispatchEvent(new TouchEvent(type, { touches: touches, targetTouches: touches,
+        changedTouches: ch, bubbles: true, cancelable: true }));
+    }
+    function runSelfTest() {
+      const R = [];
+      const ok = (name, pass, extra) => R.push({ name: name, pass: !!pass, extra: extra === undefined ? '' : String(extra) });
+      const ptr = () => log.filter((e) => e.t === 'pointer');
+      const masks = () => ptr().map((e) => e.mask);
+      const keysyms = () => log.filter((e) => e.t === 'key').map((e) => e.keysym);
+      try {
+        // 1) 트랙패드 드래그
+        setMode('trackpad', true); lastTap = { t: 0, x: 0, y: 0 };
+        S.cx = 900; S.cy = 400; placeCursor(true); clearLog();
+        const cx0 = S.cx;
+        dispatch('touchstart', [{ x: 500, y: 400 }]);
+        dispatch('touchmove', [{ x: 540, y: 420 }]);
+        dispatch('touchmove', [{ x: 580, y: 440 }]);
+        dispatch('touchend', [], [{ x: 580, y: 440 }]);
+        ok('트랙패드 드래그 → 포인터 전송', ptr().length >= 3, ptr().length);
+        ok('트랙패드 드래그 → 커서 오른쪽 이동', S.cx > cx0 + 50, Math.round(S.cx));
+        ok('트랙패드 드래그 → 버튼 안 눌림(mask 0)', masks().every((m) => m === 0), masks().join(','));
+
+        // 2) 한 손가락 탭 = 좌클릭
+        S.cx = 700; S.cy = 300; lastTap = { t: 0, x: 0, y: 0 }; clearLog();
+        dispatch('touchstart', [{ x: 700, y: 300 }]);
+        dispatch('touchend', [], [{ x: 700, y: 300 }]);
+        const m2 = masks();
+        ok('한 손가락 탭 → 좌클릭(1→0)', m2.indexOf(1) >= 0 && m2[m2.length - 1] === 0, m2.join(','));
+
+        // 3) 두 손가락 탭 = 우클릭
+        S.cx = 640; S.cy = 320; lastTap = { t: 0, x: 0, y: 0 }; clearLog();
+        dispatch('touchstart', [{ x: 600, y: 300 }]);
+        dispatch('touchstart', [{ x: 600, y: 300 }, { x: 680, y: 340 }]);
+        dispatch('touchend', [{ x: 680, y: 340 }], [{ x: 600, y: 300 }]);
+        dispatch('touchend', [], [{ x: 680, y: 340 }]);
+        ok('두 손가락 탭 → 우클릭(mask 4)', masks().indexOf(4) >= 0, masks().join(','));
+
+        // 4) 두 손가락 스크롤
+        clearLog();
+        dispatch('touchstart', [{ x: 500, y: 400 }]);
+        dispatch('touchstart', [{ x: 500, y: 400 }, { x: 600, y: 400 }]);
+        for (let i = 1; i <= 4; i++) dispatch('touchmove', [{ x: 500, y: 400 + i * 20 }, { x: 600, y: 400 + i * 20 }]);
+        for (let i = 1; i <= 4; i++) dispatch('touchmove', [{ x: 500, y: 480 - i * 20 }, { x: 600, y: 480 - i * 20 }]);
+        dispatch('touchend', [], [{ x: 500, y: 400 }, { x: 600, y: 400 }]);
+        const m4 = masks();
+        ok('두 손가락 스크롤 → 휠 위(0x08)', m4.indexOf(8) >= 0, m4.join(','));
+        ok('두 손가락 스크롤 → 휠 아래(0x10)', m4.indexOf(16) >= 0, m4.join(','));
+
+        // 5) 더블탭 후 드래그
+        S.cx = 800; S.cy = 500; lastTap = { t: 0, x: 0, y: 0 }; clearLog();
+        dispatch('touchstart', [{ x: 800, y: 500 }]); dispatch('touchend', [], [{ x: 800, y: 500 }]);
+        dispatch('touchstart', [{ x: 800, y: 500 }]); dispatch('touchend', [], [{ x: 800, y: 500 }]);
+        dispatch('touchstart', [{ x: 800, y: 500 }]);
+        dispatch('touchmove', [{ x: 830, y: 520 }]);
+        dispatch('touchend', [], [{ x: 830, y: 520 }]);
+        const m5 = masks();
+        ok('더블탭 드래그 → 버튼 누른 채 이동(mask 1)', m5.indexOf(1) >= 0, m5.join(','));
+        ok('더블탭 드래그 → 놓으면 mask 0', m5[m5.length - 1] === 0, m5.join(','));
+
+        // 6) 키보드
+        clearLog();
+        kbd.value = 'abc';
+        kbd.dispatchEvent(new Event('input', { bubbles: true }));
+        kbd.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        kbd.value = '한';
+        kbd.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '한글' }));
+        kbd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        kbd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        kbd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        kbd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const k6 = keysyms();
+        ok('키보드 영문 입력(97,98,99)', k6.slice(0, 3).join(',') === '97,98,99', k6.slice(0, 3).join(','));
+        ok('키보드 한글 조합 입력', k6.indexOf(0x0100D55C) >= 0 && k6.indexOf(0x0100AE00) >= 0,
+           k6.map((v) => '0x' + v.toString(16)).join(','));
+        ok('키보드 Enter/Tab/Esc/Backspace', [0xFF0D, 0xFF09, 0xFF1B, 0xFF08].every((v) => k6.indexOf(v) >= 0),
+           k6.map((v) => '0x' + v.toString(16)).join(','));
+        kbd.value = '';
+
+        // 7) 붙여넣기 창
+        $('btnPaste').click();
+        ok('붙여넣기 창 열림', !pasteEl.classList.contains('hidden'));
+        clearLog();
+        pasteText.value = 'hello';
+        $('pasteSend').click();
+        const pe = log.filter((e) => e.t === 'paste');
+        ok('붙여넣기 전송(5자)', pe.length === 1 && pe[0].len === 5, pe.length ? pe[0].len : 'none');
+        ok('붙여넣기 창 닫힘', pasteEl.classList.contains('hidden'));
+
+        // 8) 직접 터치 모드
+        setMode('direct', true); S.cx = 100; S.cy = 100; lastTap = { t: 0, x: 0, y: 0 }; clearLog();
+        dispatch('touchstart', [{ x: 300, y: 300 }]);
+        dispatch('touchend', [], [{ x: 300, y: 300 }]);
+        const p8 = ptr();
+        ok('직접터치 → 손가락 위치로 포인터', p8.some((e) => e.x === 300 && e.y === 300), p8.length);
+        ok('직접터치 탭 → 클릭', p8.some((e) => e.mask === 1), p8.map((e) => e.mask).join(','));
+        setMode('trackpad', true);
+
+        // 9) 툴바 버튼
+        clearLog();
+        $('btnRight').click();
+        ok('우클릭 버튼', masks().indexOf(4) >= 0, masks().join(','));
+        clearLog();
+        dragBtn.click();
+        ok('드래그 켜기 → mask 1', masks().indexOf(1) >= 0, masks().join(','));
+        dragBtn.click();
+        ok('드래그 끄기 → mask 0', masks()[masks().length - 1] === 0, masks().join(','));
+        const err0 = errs.length;
+        $('btnFit').click();
+        ok('맞춤 버튼 오류 없음', errs.length === err0, errs.slice(err0).join(' | '));
+        barToggle.click();
+        ok('툴바 접기', barEl.classList.contains('collapsed'));
+        barToggle.click();
+        ok('툴바 펴기', !barEl.classList.contains('collapsed'));
+        keysEl.classList.add('hidden');
+      } catch (err) {
+        R.push({ name: '예외', pass: false, extra: String((err && err.message) || err) });
+      }
+      const fails = R.filter((r) => !r.pass);
+      const summary = { total: R.length, passed: R.length - fails.length, failed: fails.length, results: R };
+      window.__selftest = summary;
+      let panel = document.getElementById('selftestOut');
+      if (!panel) {
+        panel = document.createElement('pre');
+        panel.id = 'selftestOut';
+        panel.style.cssText = 'position:fixed;left:8px;top:44px;right:8px;max-height:62vh;overflow:auto;z-index:71;' +
+          'margin:0;padding:10px;background:rgba(8,11,17,.96);border:1px solid #2b3244;border-radius:10px;' +
+          'font-size:11px;line-height:1.5;color:#cfd8ea;white-space:pre-wrap';
+        document.body.appendChild(panel);
+      }
+      panel.textContent = '셀프테스트 ' + (fails.length ? '실패 ' + fails.length : '모두 통과') + ' / ' + R.length + '\n' +
+        R.map((r) => (r.pass ? '✓ ' : '✗ ') + r.name + (r.extra ? ' [' + r.extra + ']' : '')).join('\n');
+      return summary;
+    }
+
+    const stBtn = document.createElement('button');
+    stBtn.id = 'btnSelfTest';
+    stBtn.textContent = '셀프테스트';
+    stBtn.style.cssText = 'position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));z-index:72;' +
+      'padding:7px 11px;border-radius:9px;border:1px solid #33405c;background:#1a2233;color:#cfe0ff;' +
+      'font-size:12px;font-weight:600;font-family:inherit';
+    stBtn.addEventListener('click', runSelfTest);
+    document.body.appendChild(stBtn);
+
     window.__t = {
-      S, log, send, errs,
+      S, log, send, errs, runSelfTest,
       state: () => ({
         conn: S.conn, mode: S.mode, connected: isConnected(),
         scale: !!(rfb && rfb.scaleViewport), resize: !!(rfb && rfb.resizeSession),
