@@ -7,11 +7,11 @@ mkdir -p "$LOGD"
 BASE=https://raw.githubusercontent.com/buriburiyj/mac-remote/crd-host
 
 V=$(date +%s)   # GitHub raw 캐시(약 5분) 회피
-curl -fsSL "$BASE/altare-desk-run5.sh?v=$V"    -o /root/desk-run5.sh    || exit 1
+curl -fsSL "$BASE/altare-desk-run6.sh?v=$V"    -o /root/desk-run6.sh    || exit 1
 curl -fsSL "$BASE/altare-desk-tunnel.sh?v=$V"  -o /root/desk-tunnel.sh  || exit 1
 curl -fsSL "$BASE/altare-publish-url.sh?v=$V"  -o /root/desk-publish.sh || exit 1
 
-bash /root/desk-run5.sh   >>"$LOGD/boot.log" 2>&1
+bash /root/desk-run6.sh   >>"$LOGD/boot.log" 2>&1
 bash /root/desk-tunnel.sh >>"$LOGD/boot.log" 2>&1
 
 URL=$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$LOGD/cloudflared.log" 2>/dev/null | tail -1)
