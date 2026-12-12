@@ -4,6 +4,9 @@
 #   · 배경화면 그라데이션, 한국어 라벨/폰트, noVNC(websockify)
 # 비밀번호 파일이 없으면 데스크톱을 띄우지 않는다(열린 채로 노출되는 것을 막기 위해).
 set -u
+# 동시 실행 방지
+exec 9>/tmp/desk-run.lock
+flock -w 60 9 || exit 0
 export DISPLAY=:1
 if locale -a 2>/dev/null | grep -qi "^ko_KR"; then export LANG=ko_KR.UTF-8; else export LANG=C.UTF-8; fi
 LOGD=/root/desk-logs
@@ -29,7 +32,7 @@ chmod 600 /root/.vnc/passwd
 if ! pgrep -f "Xvnc :1 .*PasswordFile /root/.vnc/passwd" >/dev/null; then
   pkill -f "Xvnc :1" 2>/dev/null
   sleep 1
-  nohup Xvnc :1 -geometry "$GEOM" -depth 24 -rfbport 5900 -localhost=1 -AlwaysShared \
+  setsid Xvnc :1 -geometry "$GEOM" -depth 24 -rfbport 5900 -localhost=1 -AlwaysShared \
     -desktop "예준의 리눅스 PC" \
     -SecurityTypes VncAuth -PasswordFile /root/.vnc/passwd >>"$LOGD/xvnc.log" 2>&1 &
   sleep 3
@@ -46,7 +49,7 @@ set_wall () {
 set_wall
 # noVNC '원격 크기 조절'로 해상도가 바뀌면 배경을 다시 칠한다
 if [ ! -s /tmp/desk-wallwatch.pid ] || ! kill -0 "$(cat /tmp/desk-wallwatch.pid)" 2>/dev/null; then
-  nohup bash -c 'last=""; while :; do cur=$(xrandr 2>/dev/null | grep -m1 "\*" | awk "{print \$1}"); if [ "$cur" != "$last" ]; then feh --bg-fill '"$ASSETS"'/wall.png >/dev/null 2>&1 || xsetroot -solid "#1e2333"; last="$cur"; fi; sleep 5; done' >>"$LOGD/wall.log" 2>&1 &
+  setsid bash -c 'last=""; while :; do cur=$(xrandr 2>/dev/null | grep -m1 "\*" | awk "{print \$1}"); if [ "$cur" != "$last" ]; then feh --bg-fill '"$ASSETS"'/wall.png >/dev/null 2>&1 || xsetroot -solid "#1e2333"; last="$cur"; fi; sleep 5; done' >>"$LOGD/wall.log" 2>&1 &
   echo $! > /tmp/desk-wallwatch.pid
 fi
 
@@ -212,7 +215,7 @@ mk_desktop desk-refresh  "새로 고침"  "데스크톱 다시 켜기"   "bash /
 # ---------- 5) 창 관리자 + 상단 메뉴바 + 하단 독 ----------
 if ! pgrep -x openbox >/dev/null; then
   pkill -f xfce4-session 2>/dev/null
-  nohup openbox >>"$LOGD/openbox.log" 2>&1 &
+  setsid openbox >>"$LOGD/openbox.log" 2>&1 &
   sleep 2
 fi
 openbox --reconfigure >/dev/null 2>&1
@@ -319,27 +322,34 @@ echo "리눅스 PC · 화면 ${net} · 메모리 ${mem:-0}%"
 SH
 chmod +x /root/desk-status.sh
 
-pkill -x tint2 2>/dev/null
-sleep 1
-nohup tint2 -c /root/.config/tint2/toprc >>"$LOGD/tint2-top.log" 2>&1 &
-sleep 1
-nohup tint2 -c /root/.config/tint2/dockrc >>"$LOGD/tint2-dock.log" 2>&1 &
-sleep 1
+# 설정이 그대로면 다시 띄우지 않는다(15분마다 깜빡임 방지)
+restart_tint2 () {
+  name=$1; cfg=$2; hash=/tmp/desk-tint2-$1.hash
+  new=$(md5sum "$cfg" | cut -d' ' -f1)
+  if pgrep -f "tint2 -c $cfg" >/dev/null && [ "$(cat "$hash" 2>/dev/null)" = "$new" ]; then return 0; fi
+  pkill -f "tint2 -c $cfg" 2>/dev/null
+  sleep 1
+  setsid tint2 -c "$cfg" >>"$LOGD/tint2-$name.log" 2>&1 &
+  echo "$new" >"$hash"
+  sleep 1
+}
+restart_tint2 top /root/.config/tint2/toprc
+restart_tint2 dock /root/.config/tint2/dockrc
 
 # ---------- 6) 기본 창: 터미널 하나 ----------
 if ! pgrep -x xfce4-terminal >/dev/null; then
-  nohup xfce4-terminal --title=터미널 --maximize \
+  setsid xfce4-terminal --title=터미널 --maximize \
     --font="Noto Sans Mono CJK KR 12" \
     --color-bg="#1b1c22" --color-text="#e6e8ee" >>"$LOGD/term.log" 2>&1 &
   sleep 2
   # 색 옵션을 모르는 버전이면 옵션 없이 다시
-  pgrep -x xfce4-terminal >/dev/null || nohup xfce4-terminal --title=터미널 --maximize --font="Noto Sans Mono CJK KR 12" >>"$LOGD/term.log" 2>&1 &
+  pgrep -x xfce4-terminal >/dev/null || setsid xfce4-terminal --title=터미널 --maximize --font="Noto Sans Mono CJK KR 12" >>"$LOGD/term.log" 2>&1 &
   sleep 1
 fi
 
 # ---------- 7) noVNC ----------
 if ! pgrep -f "websockify --web" >/dev/null; then
-  nohup websockify --web=/usr/share/novnc 6080 127.0.0.1:5900 >>"$LOGD/novnc.log" 2>&1 &
+  setsid websockify --web=/usr/share/novnc 6080 127.0.0.1:5900 >>"$LOGD/novnc.log" 2>&1 &
   sleep 2
 fi
 
@@ -361,8 +371,9 @@ fi
 if grep -q 'desk-run4' /root/.bashrc 2>/dev/null; then
   grep -v 'desk-run4' /root/.bashrc >/tmp/bc && mv /tmp/bc /root/.bashrc
 fi
-if ! grep -q 'desk-autostart' /root/.bashrc 2>/dev/null; then
-  printf 'nohup bash /root/desk-run5.sh >/dev/null 2>&1 & # desk-autostart\n' | cat - /root/.bashrc >/tmp/bc && mv /tmp/bc /root/.bashrc
+if ! grep -q '^setsid bash /root/desk-run5.sh.*desk-autostart' /root/.bashrc 2>/dev/null; then
+  grep -v 'desk-autostart' /root/.bashrc >/tmp/bc 2>/dev/null || true
+  printf 'setsid bash /root/desk-run5.sh >/dev/null 2>&1 & # desk-autostart\n' | cat - /tmp/bc >/root/.bashrc
 fi
 
 echo "--- 프로세스"
