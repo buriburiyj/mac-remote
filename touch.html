@@ -737,6 +737,16 @@ function init(RFB) {
       reconnectTimer = setTimeout(() => { if (!isConnected()) open({ password: S.password }); }, 1600);
       return;
     }
+    // 아직 비밀번호도 묻기 전에 끊긴 경우(터널이 잠깐 흔들린 경우) — 스스로 몇 번 다시 시도한다
+    if (!S.password && retries < 3) {
+      S.conn = 'off';
+      retries += 1;
+      setStatus('다시 연결하는 중… (' + retries + '/3)', 'warn');
+      if (!loginEl.classList.contains('hidden')) loginSub.textContent = '다시 연결하는 중… (' + retries + '/3)';
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => { if (!isConnected() && !S.password) open(); }, 1500);
+      return;
+    }
     S.conn = 'off';
     if (!S.password) {
       setStatus('서버에 연결하지 못했어요', 'err');
