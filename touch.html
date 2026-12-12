@@ -824,6 +824,7 @@ function init(RFB) {
       const ptr = () => log.filter((e) => e.t === 'pointer');
       const masks = () => ptr().map((e) => e.mask);
       const keysyms = () => log.filter((e) => e.t === 'key').map((e) => e.keysym);
+      const clearLog = () => { log.length = 0; };
       try {
         // 1) 트랙패드 드래그
         setMode('trackpad', true); lastTap = { t: 0, x: 0, y: 0 };
