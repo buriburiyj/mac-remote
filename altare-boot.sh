@@ -5,10 +5,10 @@ LOGD=/root/desk-logs
 mkdir -p "$LOGD"
 BASE=https://raw.githubusercontent.com/buriburiyj/mac-remote/crd-host
 
-curl -fsSL "$BASE/altare-desk-run3.sh" -o /root/desk-run3.sh || exit 1
+curl -fsSL "$BASE/altare-desk-run4.sh" -o /root/desk-run4.sh || exit 1
 curl -fsSL "$BASE/altare-desk-tunnel.sh" -o /root/desk-tunnel.sh || exit 1
 
-bash /root/desk-run3.sh >>"$LOGD/boot.log" 2>&1
+bash /root/desk-run4.sh >>"$LOGD/boot.log" 2>&1
 bash /root/desk-tunnel.sh >>"$LOGD/boot.log" 2>&1
 
 URL=$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$LOGD/cloudflared.log" 2>/dev/null | tail -1)
