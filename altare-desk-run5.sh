@@ -5,7 +5,7 @@
 # 비밀번호 파일이 없으면 데스크톱을 띄우지 않는다(열린 채로 노출되는 것을 막기 위해).
 set -u
 export DISPLAY=:1
-export LANG=ko_KR.UTF-8
+if locale -a 2>/dev/null | grep -qi "^ko_KR"; then export LANG=ko_KR.UTF-8; else export LANG=C.UTF-8; fi
 LOGD=/root/desk-logs
 ASSETS=/root/desk-assets
 BASE=https://raw.githubusercontent.com/buriburiyj/mac-remote/crd-host/assets
@@ -36,10 +36,18 @@ if ! pgrep -f "Xvnc :1 .*PasswordFile /root/.vnc/passwd" >/dev/null; then
 fi
 
 # ---------- 2) 배경화면 + 한국어 폰트/GTK ----------
-if [ -s "$ASSETS/wall.png" ]; then
-  feh --bg-fill "$ASSETS/wall.png" >/dev/null 2>&1 || xsetroot -solid "#1e2333"
-else
-  xsetroot -solid "#1e2333"
+set_wall () {
+  if [ -s "$ASSETS/wall.png" ]; then
+    feh --bg-fill "$ASSETS/wall.png" >/dev/null 2>&1 || xsetroot -solid "#1e2333"
+  else
+    xsetroot -solid "#1e2333"
+  fi
+}
+set_wall
+# noVNC '원격 크기 조절'로 해상도가 바뀌면 배경을 다시 칠한다
+if [ ! -s /tmp/desk-wallwatch.pid ] || ! kill -0 "$(cat /tmp/desk-wallwatch.pid)" 2>/dev/null; then
+  nohup bash -c 'last=""; while :; do cur=$(xrandr 2>/dev/null | grep -m1 "\*" | awk "{print \$1}"); if [ "$cur" != "$last" ]; then feh --bg-fill '"$ASSETS"'/wall.png >/dev/null 2>&1 || xsetroot -solid "#1e2333"; last="$cur"; fi; sleep 5; done' >>"$LOGD/wall.log" 2>&1 &
+  echo $! > /tmp/desk-wallwatch.pid
 fi
 
 cat >/root/.config/gtk-3.0/settings.ini <<'INI'
@@ -159,6 +167,7 @@ cat >/root/.config/openbox/rc.xml <<'XML'
     <font place="MenuHeader"><name>Noto Sans CJK KR Medium</name><size>9</size></font>
     <font place="MenuItem"><name>Noto Sans CJK KR</name><size>10</size></font>
   </theme>
+  <menu><file>menu.xml</file></menu>
   <desktops><number>1</number><firstdesk>1</firstdesk><names><name>바탕화면</name></names></desktops>
   <keyboard>
     <keybind key="Super_L"><action name="ShowMenu"><menu>root-menu</menu></action></keybind>
@@ -275,7 +284,7 @@ cat >/root/.config/tint2/dockrc <<'RC'
 panel_monitor = all
 panel_position = bottom center horizontal
 panel_items = L
-panel_size = 360 84
+panel_size = 330 80
 panel_margin = 0 12
 panel_padding = 8 6 8
 panel_background_id = 0
@@ -319,10 +328,13 @@ sleep 1
 
 # ---------- 6) 기본 창: 터미널 하나 ----------
 if ! pgrep -x xfce4-terminal >/dev/null; then
-  nohup xfce4-terminal --title=터미널 --geometry=104x30 \
+  nohup xfce4-terminal --title=터미널 --maximize \
     --font="Noto Sans Mono CJK KR 12" \
-    --color-background="#1b1c22" --color-foreground="#e6e8ee" >>"$LOGD/term.log" 2>&1 &
+    --color-bg="#1b1c22" --color-text="#e6e8ee" >>"$LOGD/term.log" 2>&1 &
   sleep 2
+  # 색 옵션을 모르는 버전이면 옵션 없이 다시
+  pgrep -x xfce4-terminal >/dev/null || nohup xfce4-terminal --title=터미널 --maximize --font="Noto Sans Mono CJK KR 12" >>"$LOGD/term.log" 2>&1 &
+  sleep 1
 fi
 
 # ---------- 7) noVNC ----------
