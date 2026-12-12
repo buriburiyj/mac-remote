@@ -359,6 +359,21 @@ if ! pgrep -f "websockify --web" >/dev/null; then
   sleep 2
 fi
 
+# ---------- 7b) 폰 전용 뷰어(touch.html) 배치 — 재기동해도 유지 ----------
+RAW=https://raw.githubusercontent.com/buriburiyj/mac-remote/crd-host
+if [ -d /usr/share/novnc ]; then
+  if curl -fsSL "$RAW/touch.html?v=$(date +%s)" -o /tmp/touch.html.new 2>/dev/null && [ -s /tmp/touch.html.new ]; then
+    if ! cmp -s /tmp/touch.html.new /usr/share/novnc/touch.html; then
+      mv /tmp/touch.html.new /usr/share/novnc/touch.html
+      echo "$(date '+%F %T') touch.html 갱신" >>"$LOGD/touch.log"
+    fi
+    chmod 644 /usr/share/novnc/touch.html
+  else
+    rm -f /tmp/touch.html.new
+    echo "$(date '+%F %T') touch.html 내려받기 실패" >>"$LOGD/touch.log"
+  fi
+fi
+
 # ---------- 8) 첫 화면 안내문 + 새 셀에서 자동 실행 ----------
 cat >/root/.desk-welcome <<'W'
 
@@ -388,6 +403,7 @@ pgrep -af "Xvnc|openbox|lxpanel|websockify|xfce4-terminal" | cut -c1-70
 if [ -d /usr/share/novnc ]; then
   { echo "== $(date '+%F %T')"
     echo "lxpanel=$(pgrep -c -x lxpanel) term=$(pgrep -c -x xfce4-terminal) webs=$(pgrep -fc 'websockify --web') openbox=$(pgrep -c -x openbox)"
+    echo "touch=$( [ -s /usr/share/novnc/touch.html ] && echo ok || echo none )  vnc=$( [ -s /usr/share/novnc/vnc.html ] && echo ok || echo none )"
     echo "url=$(cat /root/desk-url.txt 2>/dev/null)"
     tail -3 "$LOGD/lxpanel-top.log" 2>/dev/null
   } >/usr/share/novnc/r.txt 2>&1

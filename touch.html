@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>예준의 리눅스 PC</title>
+<style>
+  :root{
+    --bg:#07090d; --bar:#12151d; --bar2:#1b1f2a; --line:#262b38;
+    --txt:#e8ecf5; --dim:#8b93a7; --accent:#4c8dff; --accent2:#2f6fec;
+    --warn:#ffb020; --err:#ff5d6c; --ok:#3ddc97;
+    --kb:0px; --safe:env(safe-area-inset-bottom,0px); --safeTop:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;overscroll-behavior:none}
+  body{
+    position:fixed;inset:0;display:flex;flex-direction:column;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  .hidden{display:none!important}
+
+  /* ---------- 화면 ---------- */
+  #stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#04060a}
+  #screen{position:absolute;inset:0;display:flex}
+  #screen canvas{display:block}
+  #pad{position:absolute;inset:0;touch-action:none;z-index:5}
+  #pad.direct{cursor:crosshair}
+  #cursor{position:absolute;left:0;top:0;width:24px;height:24px;pointer-events:none;z-index:7;
+    opacity:0;transition:opacity .12s ease;will-change:transform;filter:drop-shadow(0 1px 3px rgba(0,0,0,.85))}
+  #cursor.on{opacity:1}
+  #cursor svg{display:block}
+
+  /* ---------- 상태 표시 ---------- */
+  #status{position:fixed;top:calc(10px + var(--safeTop));left:50%;transform:translateX(-50%);
+    max-width:86vw;padding:6px 13px;border-radius:999px;font-size:12px;letter-spacing:-.2px;
+    background:rgba(16,20,28,.9);border:1px solid #2a3142;color:#cdd5e6;z-index:30;
+    pointer-events:none;opacity:0;transition:opacity .25s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #status.on{opacity:1}
+  #status.warn{color:#ffd18a;border-color:#5a4a22}
+  #status.err{color:#ffb3bb;border-color:#5c2a31}
+  #status.ok{color:#a8f0cf;border-color:#24483a}
+
+  #toast{position:fixed;left:50%;bottom:calc(112px + var(--safe) + var(--kb));transform:translate(-50%,8px);
+    background:rgba(18,22,32,.96);border:1px solid #2b3244;color:#e6ebf6;padding:8px 15px;border-radius:999px;
+    font-size:12.5px;z-index:32;pointer-events:none;opacity:0;transition:opacity .18s ease,transform .18s ease;
+    max-width:88vw;text-align:center;line-height:1.35}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 하단 툴바 ---------- */
+  #dock{flex:0 0 auto;position:relative;background:var(--bar);border-top:1px solid var(--line);
+    margin-bottom:var(--kb);z-index:20;padding-bottom:0}
+  #barToggle{position:absolute;top:-23px;right:8px;width:46px;height:23px;border:1px solid var(--line);
+    border-bottom:0;border-radius:9px 9px 0 0;background:var(--bar);color:var(--dim);font-size:12px;
+    line-height:1;padding:0;z-index:21}
+  #bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:7px 6px calc(7px + var(--safe))}
+  #bar button{
+    appearance:none;-webkit-appearance:none;border:0;border-radius:12px;background:var(--bar2);color:var(--txt);
+    padding:8px 1px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:10.5px;font-weight:600;line-height:1.1;letter-spacing:-.3px;font-family:inherit;min-height:50px;
+    transition:background .12s ease,box-shadow .12s ease;
+  }
+  #bar button .ico{font-size:19px;line-height:1}
+  #bar button:active{background:#2b3346}
+  #bar button.active{background:#22345c;box-shadow:inset 0 0 0 1px #3f6fd0;color:#fff}
+  #bar.collapsed{display:none}
+
+  #keys{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:6px;background:#0e1118;
+    border-bottom:1px solid var(--line)}
+  #keys button{appearance:none;-webkit-appearance:none;border:0;border-radius:9px;background:#1b2030;color:#dfe5f2;
+    font-size:13px;font-weight:600;padding:10px 0;font-family:inherit;min-height:40px}
+  #keys button:active{background:#2b3346}
+
+  /* 화면에 뜨는 숨은 입력창 (모바일 키보드) */
+  #kbd{position:fixed;left:0;bottom:0;width:100%;height:1px;opacity:0;border:0;padding:0;margin:0;
+    font-size:16px;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;z-index:1}
+
+  /* ---------- 모달 ---------- */
+  .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:50;
+    background:radial-gradient(130% 90% at 50% 0%,rgba(22,29,45,.97),rgba(5,7,11,.98));
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .card{width:100%;max-width:340px;background:linear-gradient(180deg,#171c27,#10141c);
+    border:1px solid #2a3142;border-radius:22px;padding:24px 18px 18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .card .logo{font-size:36px;text-align:center;line-height:1}
+  .card h1{font-size:19px;margin:12px 0 5px;text-align:center;font-weight:700;letter-spacing:-.4px}
+  .card .sub{color:var(--dim);font-size:12.5px;text-align:center;margin:0 0 18px;line-height:1.5}
+  .card input[type=password],.card input[type=text],.card textarea{
+    width:100%;border-radius:13px;border:1px solid #333c50;background:#0c1017;color:var(--txt);
+    padding:14px;font-size:16px;outline:none;font-family:inherit;-webkit-appearance:none;appearance:none}
+  .card textarea{resize:none;line-height:1.5;font-size:15px}
+  .card input:focus,.card textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,141,255,.16)}
+  .card .primary{width:100%;margin-top:14px;border:0;border-radius:13px;background:linear-gradient(180deg,#3f7ff0,#2f6fec);
+    color:#fff;font-size:15.5px;font-weight:700;padding:14px;font-family:inherit;letter-spacing:-.3px}
+  .card .primary:active{background:#2a63d4}
+  .card .primary:disabled{opacity:.55}
+  .card .err{min-height:17px;margin-top:9px;color:var(--err);font-size:12px;text-align:center;line-height:1.35}
+  .card .hint{color:#5f6879;font-size:11px;text-align:center;margin-top:13px;line-height:1.5}
+  .card .linkbtn{display:block;width:100%;margin-top:9px;background:none;border:0;color:#7f8aa3;
+    font-size:12px;padding:6px;font-family:inherit}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .row2 button{border:1px solid #333c50;border-radius:12px;background:#161b25;color:#cfd7e8;
+    font-size:13.5px;font-weight:600;padding:12px 6px;font-family:inherit}
+  .row2 button:active{background:#222a39}
+
+  #bootErr{position:fixed;inset:0;display:grid;place-items:center;padding:24px;z-index:60;background:#07090d;
+    color:#ffb3bb;font-size:14px;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="screen"></div>
+  <div id="pad" aria-label="원격 화면 조작 영역"></div>
+  <div id="cursor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24">
+      <path d="M4 2 L4 18.6 L8.5 14.4 L11.2 20.8 L14.1 19.5 L11.5 13.3 L17.6 13 Z"
+            fill="#ffffff" stroke="#12151d" stroke-width="1.3" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</div>
+
+<div id="status"></div>
+<div id="toast"></div>
+
+<div id="dock">
+  <button id="barToggle" aria-label="툴바 접기">⌄</button>
+  <div id="keys" class="hidden">
+    <button type="button" data-k="esc">Esc</button>
+    <button type="button" data-k="tab">Tab</button>
+    <button type="button" data-k="left">←</button>
+    <button type="button" data-k="up">↑</button>
+    <button type="button" data-k="down">↓</button>
+    <button type="button" data-k="right">→</button>
+    <button type="button" data-k="back">⌫</button>
+    <button type="button" data-k="enter">⏎</button>
+  </div>
+  <div id="bar">
+    <button type="button" id="btnKeyboard"><span class="ico">⌨️</span><span>키보드</span></button>
+    <button type="button" id="btnMode"><span class="ico">🖱️</span><span>트랙패드</span></button>
+    <button type="button" id="btnRight"><span class="ico">🖱</span><span>우클릭</span></button>
+    <button type="button" id="btnDrag"><span class="ico">✊</span><span>드래그</span></button>
+    <button type="button" id="btnPaste"><span class="ico">📋</span><span>붙여넣기</span></button>
+    <button type="button" id="btnFit"><span class="ico">🔍</span><span>맞춤</span></button>
+  </div>
+</div>
+
+<input id="kbd" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+       spellcheck="false" enterkeyhint="enter" inputmode="text" aria-label="키보드 입력">
+
+<!-- 로그인 -->
+<div id="login" class="overlay">
+  <form class="card" id="loginForm" autocomplete="off">
+    <div class="logo">🖥️</div>
+    <h1>예준의 리눅스 PC</h1>
+    <p class="sub" id="loginSub">비밀번호를 입력하면 바로 연결돼요.</p>
+    <input id="pw" type="password" inputmode="text" placeholder="비밀번호" autocomplete="current-password"
+           autocapitalize="off" spellcheck="false">
+    <div class="err" id="loginErr"></div>
+    <button class="primary" type="submit" id="btnConnect">연결</button>
+    <button class="linkbtn" type="button" id="btnReload">화면이 안 뜨면 새로 고침</button>
+    <div class="hint">Altare · 클라우드 리눅스 PC</div>
+  </form>
+</div>
+
+<!-- 붙여넣기 -->
+<div id="paste" class="overlay hidden">
+  <div class="card">
+    <h1 style="margin-top:2px">붙여넣기</h1>
+    <p class="sub">아래에 내용을 적고 <b>보내기</b>를 누르면 원격 PC에 붙여넣어요.</p>
+    <textarea id="pasteText" rows="4" placeholder="여기에 붙여넣을 내용" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="row2">
+      <button type="button" id="pasteRead">클립보드 읽기</button>
+      <button type="button" id="pasteCancel">취소</button>
+    </div>
+    <button type="button" class="primary" id="pasteSend">보내기</button>
+  </div>
+</div>
+
+<div id="bootErr" class="hidden"></div>
+
+<script type="module">
+/* 뷰어 오류 수집(디버그 화면에서 확인용) */
+const errs = [];
+window.addEventListener('error', (e) => { errs.push(String((e && (e.message || (e.error && e.error.message))) || 'error')); });
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e && e.reason;
+  errs.push('rejection: ' + String((r && r.message) || r));
+});
+window.__errs = errs;
+
+function bootFail(err) {
+  const el = document.getElementById('bootErr');
+  el.textContent = '뷰어를 불러오지 못했어요. (' + String((err && err.message) || err) + ')\n새로 고침을 해 주세요.';
+  el.classList.remove('hidden');
+}
+
+import('./core/rfb.js').then((mod) => init(mod.default)).catch(bootFail);
+
+function init(RFB) {
+  'use strict';
+
+  const $ = (s) => document.getElementById(s);
+  const padEl = $('pad'), screenEl = $('screen'), cursorEl = $('cursor'),
+        dockEl = $('dock'), barEl = $('bar'), keysEl = $('keys'), barToggle = $('barToggle'),
+        statusEl = $('status'), toastEl = $('toast'), kbd = $('kbd'),
+        loginEl = $('login'), loginForm = $('loginForm'), pwEl = $('pw'), loginSub = $('loginSub'),
+        loginErr = $('loginErr'), connectBtn = $('btnConnect'), reloadBtn = $('btnReload'),
+        pasteEl = $('paste'), pasteText = $('pasteText'),
+        modeBtn = $('btnMode'), dragBtn = $('btnDrag');
+
+  const DEBUG = /(?:^|[?&])debug=1(?:&|$)/.test(location.search);
+  const log = [];
+  function rec(o) { if (DEBUG) { log.push(o); if (log.length > 400) log.shift(); } }
+
+  const S = {
+    mode: 'trackpad',      // 'trackpad' | 'direct'
+    dragLock: false,
+    conn: 'idle',          // idle | connecting | needpw | connected | off | failed
+    password: '',          // 메모리에만 둔다 (저장 안 함)
+    authFailed: false,
+    cx: 0, cy: 0,
+  };
+
+  let rfb = null;
+  let retries = 0;
+  let reconnectTimer = null;
+  let toastTimer = null;
+
+  const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+  const isConnected = () => !!(rfb && rfb._rfbConnectionState === 'connected');
+
+  /* ---------------- 상태 · 안내 ---------------- */
+  function setStatus(text, tone) {
+    statusEl.textContent = text || '';
+    statusEl.className = 'on' + (tone ? ' ' + tone : '');
+  }
+  function hideStatus(delay) {
+    clearTimeout(hideStatus._t);
+    hideStatus._t = setTimeout(() => { statusEl.className = ''; }, delay || 1800);
+  }
+  function flash(text) {
+    toastEl.textContent = text;
+    toastEl.className = 'on';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.className = ''; }, 1600);
+  }
+
+  /* ---------------- 좌표계 ---------------- */
+  function canvasEl() { return screenEl.querySelector('canvas'); }
+  function canvasBox() {
+    const c = canvasEl();
+    if (!c) return null;
+    const r = c.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : null;
+  }
+  function padBox() { return padEl.getBoundingClientRect(); }
+
+  // pad 안 좌표 → canvas 안 좌표 (rfb 는 canvas 기준 좌표를 받는다)
+  function toCanvas(x, y) {
+    const cb = canvasBox();
+    if (!cb) return [x, y];
+    const pb = padBox();
+    return [pb.left + x - cb.left, pb.top + y - cb.top];
+  }
+  function padPoint(clientX, clientY) {
+    const r = padBox();
+    return { x: clientX - r.left, y: clientY - r.top };
+  }
+
+  /* ---------------- 전송 계층 ---------------- */
+  const st = { lastPointer: null };   // 마지막 전송(디버그 확인용)
+  const send = {
+    pointer(x, y, mask) {
+      const xy = toCanvas(x, y);
+      st.lastPointer = { x: Math.round(xy[0]), y: Math.round(xy[1]), mask: mask };
+      rec({ t: 'pointer', x: st.lastPointer.x, y: st.lastPointer.y, mask });
+      if (!rfb) return;
+      if (typeof rfb.sendPointerEvent === 'function') {
+        rfb.sendPointerEvent(xy[0], xy[1], mask);
+      } else if (typeof rfb._sendMouse === 'function') {
+        rfb._sendMouse(xy[0], xy[1], mask);   // 이 버전 noVNC 의 포인터 전송 경로
+      }
+    },
+    wheel(x, y, mask, times) {
+      const n = Math.max(1, Math.min(4, times || 1));
+      for (let i = 0; i < n; i++) { send.pointer(x, y, mask); send.pointer(x, y, 0); }
+    },
+    key(keysym, code) {
+      rec({ t: 'key', keysym, code });
+      if (rfb) rfb.sendKey(keysym, code);
+    },
+    keyHold(keysym, code, down) {
+      rec({ t: 'key', keysym, code, down });
+      if (rfb) rfb.sendKey(keysym, code, down);
+    },
+    paste(text) {
+      rec({ t: 'paste', len: (text || '').length });
+      if (rfb && text) rfb.clipboardPasteFrom(text);
+    }
+  };
+
+  /* ---------------- 커서 ---------------- */
+  function clampCursor() {
+    const pr = padEl.getBoundingClientRect();
+    let x0 = 0, y0 = 0, x1 = pr.width, y1 = pr.height;
+    const cb = canvasBox();
+    if (cb) {
+      x0 = Math.max(0, cb.left - pr.left);
+      y0 = Math.max(0, cb.top - pr.top);
+      x1 = Math.min(pr.width, cb.right - pr.left);
+      y1 = Math.min(pr.height, cb.bottom - pr.top);
+    }
+    if (x1 - x0 < 4) { x0 = 0; x1 = pr.width; }
+    if (y1 - y0 < 4) { y0 = 0; y1 = pr.height; }
+    S.cx = Math.min(Math.max(S.cx, x0), x1);
+    S.cy = Math.min(Math.max(S.cy, y0), y1);
+  }
+  function placeCursor(show) {
+    clampCursor();
+    cursorEl.style.transform = 'translate3d(' + (S.cx - 4) + 'px,' + (S.cy - 2) + 'px,0)';
+    if (show) cursorEl.classList.add('on');
+  }
+  function centerCursor() {
+    const r = padEl.getBoundingClientRect();
+    S.cx = r.width / 2; S.cy = r.height / 2;
+    placeCursor(false);
+  }
+
+  /* ---------------- 제스처 ---------------- */
+  let g = null;
+  let dragArmed = false;
+  let dragArmTimer = null;
+  let lastTap = { t: 0, x: 0, y: 0 };
+  let mouseDown = false;
+
+  function click(mask) { send.pointer(S.cx, S.cy, mask); send.pointer(S.cx, S.cy, 0); }
+
+  function armDrag() {
+    dragArmed = true;
+    clearTimeout(dragArmTimer);
+    dragArmTimer = setTimeout(() => { dragArmed = false; }, 4000);
+    flash('드래그 준비 · 손가락으로 끌어');
+  }
+
+  function startSingle(p) {
+    const direct = S.mode === 'direct';
+    const drag = S.dragLock || dragArmed;
+    if (dragArmed) { dragArmed = false; clearTimeout(dragArmTimer); }
+    if (direct) { S.cx = p.x; S.cy = p.y; }
+    placeCursor(true);
+    g = { kind: direct ? 'direct' : 'track', sx: p.x, sy: p.y, lx: p.x, ly: p.y,
+          t0: now(), moved: false, drag: drag };
+    send.pointer(S.cx, S.cy, drag ? 1 : 0);
+  }
+
+  function moveSingle(p) {
+    if (!g) return;
+    const dx = p.x - g.lx, dy = p.y - g.ly;
+    g.lx = p.x; g.ly = p.y;
+    if (!g.moved && Math.hypot(p.x - g.sx, p.y - g.sy) > 7) g.moved = true;
+
+    if (g.kind === 'direct') {
+      S.cx = p.x; S.cy = p.y;
+      placeCursor(true);
+      send.pointer(S.cx, S.cy, (g.drag || S.dragLock) ? 1 : 0);
+      return;
+    }
+    const gain = 1.3;
+    S.cx += dx * gain;
+    S.cy += dy * gain;
+    placeCursor(true);
+    send.pointer(S.cx, S.cy, (g.drag || S.dragLock) ? 1 : 0);
+  }
+
+  function endSingle() {
+    const gg = g;
+    g = null;
+    if (!gg) return;
+    const held = S.dragLock || gg.drag;
+
+    if (held) {
+      // 더블탭 드래그는 손을 떼면 버튼을 놓는다. 고정 드래그(토글)는 계속 누른 상태 유지
+      if (gg.drag && !S.dragLock) send.pointer(S.cx, S.cy, 0);
+      return;
+    }
+    const dt = now() - gg.t0;
+    if (gg.kind === 'direct') {
+      if (!gg.moved && dt < 500) click(1);
+      return;
+    }
+    if (gg.moved || dt > 420) return;
+
+    const t = now();
+    const near = Math.hypot(gg.sx - lastTap.x, gg.sy - lastTap.y) < 44;
+    if (t - lastTap.t < 340 && near) {
+      lastTap.t = 0;
+      armDrag();
+    } else {
+      click(1);
+      lastTap = { t: t, x: gg.sx, y: gg.sy };
+    }
+  }
+
+  function startTwo(touches) {
+    const c = centroid(touches);
+    g = { kind: 'two', sx: c.x, sy: c.y, lx: c.x, ly: c.y, t0: now(),
+          scrolled: false, accumX: 0, accumY: 0, dist: 0 };
+  }
+
+  function moveTwo(c) {
+    if (!g || g.kind !== 'two') return;
+    const dx = c.x - g.lx, dy = c.y - g.ly;
+    g.lx = c.x; g.ly = c.y;
+    g.dist += Math.abs(dx) + Math.abs(dy);
+
+    if (!g.scrolled && (Math.abs(c.y - g.sy) > 12 || Math.abs(c.x - g.sx) > 12)) g.scrolled = true;
+    if (!g.scrolled) return;
+
+    g.accumY += dy;
+    g.accumX += dx;
+    const STEP = 26;
+    if (Math.abs(g.accumY) >= Math.abs(g.accumX)) {
+      while (Math.abs(g.accumY) >= STEP) {
+        // 손가락을 아래로 = 휠 위(0x08), 위로 = 휠 아래(0x10)
+        send.pointer(S.cx, S.cy, g.accumY > 0 ? 0x08 : 0x10);
+        send.pointer(S.cx, S.cy, 0);
+        g.accumY -= (g.accumY > 0 ? STEP : -STEP);
+      }
+      g.accumX = 0;
+    } else {
+      while (Math.abs(g.accumX) >= STEP) {
+        // 좌우 휠 (버튼 6/7)
+        send.pointer(S.cx, S.cy, g.accumX > 0 ? 0x40 : 0x80);
+        send.pointer(S.cx, S.cy, 0);
+        g.accumX -= (g.accumX > 0 ? STEP : -STEP);
+      }
+      g.accumY = 0;
+    }
+  }
+
+  function centroid(list) {
+    let x = 0, y = 0, n = 0;
+    for (let i = 0; i < list.length; i++) { x += list[i].clientX; y += list[i].clientY; n++; }
+    return n ? { x: x / n, y: y / n } : { x: 0, y: 0 };
+  }
+
+  /* ---------------- 터치 이벤트 ---------------- */
+  padEl.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length >= 2) startTwo(e.touches);
+    else if (e.touches.length === 1) startSingle(padPoint(e.touches[0].clientX, e.touches[0].clientY));
+  }, { passive: false });
+
+  padEl.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (!g) return;
+    if (g.kind === 'two') {
+      if (e.touches.length >= 2) moveTwo(centroid(e.touches));
+      return;
+    }
+    if (e.touches.length) moveSingle(padPoint(e.touches[0].clientX, e.touches[0].clientY));
+  }, { passive: false });
+
+  padEl.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    if (!g) return;
+    if (g.kind === 'two') {
+      if (e.touches.length > 0) return;          // 한 손가락 남아 있으면 계속 두 손가락 제스처
+      const gg = g; g = null;
+      if (!gg.scrolled && (now() - gg.t0) < 420 && gg.dist < 14) {
+        click(4);                                 // 두 손가락 탭 = 우클릭
+        flash('우클릭');
+      }
+      return;
+    }
+    if (e.touches.length > 0) return;
+    endSingle();
+  }, { passive: false });
+
+  padEl.addEventListener('touchcancel', (e) => {
+    if (g && g.kind === 'two') { g = null; return; }
+    if (g && (S.dragLock || g.drag)) send.pointer(S.cx, S.cy, 0);
+    g = null;
+  }, { passive: false });
+
+  /* ---------------- 마우스(데스크톱) ---------------- */
+  padEl.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    mouseDown = true;
+    startSingle(padPoint(e.clientX, e.clientY));
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!mouseDown || !g) return;
+    e.preventDefault();
+    moveSingle(padPoint(e.clientX, e.clientY));
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button !== 0 || !mouseDown) return;
+    mouseDown = false;
+    endSingle();
+  });
+  padEl.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    click(4);
+  });
+  padEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const n = Math.min(3, Math.max(1, Math.round(Math.abs(e.deltaY || 0) / 70)));
+    send.wheel(S.cx, S.cy, (e.deltaY || 0) > 0 ? 0x10 : 0x08, n);
+  }, { passive: false });
+
+  /* ---------------- 키보드 ---------------- */
+  const keymap = {
+    Enter: [0xFF0D, 'Enter'], Backspace: [0xFF08, 'Backspace'], Tab: [0xFF09, 'Tab'],
+    Escape: [0xFF1B, 'Escape'], Delete: [0xFFFF, 'Delete'],
+    ArrowLeft: [0xFF51, 'ArrowLeft'], ArrowUp: [0xFF52, 'ArrowUp'],
+    ArrowRight: [0xFF53, 'ArrowRight'], ArrowDown: [0xFF54, 'ArrowDown'],
+    Home: [0xFF50, 'Home'], End: [0xFF57, 'End'],
+    PageUp: [0xFF55, 'PageUp'], PageDown: [0xFF56, 'PageDown']
+  };
+  let composing = false;
+
+  function typeText(text) {
+    for (const ch of text) {
+      const cp = ch.codePointAt(0);
+      if (cp === 10 || cp === 13) { send.key(0xFF0D, 'Enter'); continue; }
+      if (cp === 9) { send.key(0xFF09, 'Tab'); continue; }
+      if (cp < 32) continue;
+      if (cp > 0xFFFF) continue;                 // 이모지 등은 VNC 키 이벤트로 전달 불가
+      send.key(cp < 0x100 ? cp : (0x01000000 | cp), '');
+    }
+  }
+
+  kbd.addEventListener('compositionstart', () => { composing = true; });
+  kbd.addEventListener('compositionend', (e) => {
+    composing = false;
+    const text = (e && e.data) || kbd.value || '';
+    kbd.value = '';
+    if (text) typeText(text);
+  });
+  kbd.addEventListener('input', (e) => {
+    if (composing || (e && e.isComposing)) return;
+    const v = kbd.value;
+    if (v) { kbd.value = ''; typeText(v); }
+  });
+  kbd.addEventListener('keydown', (e) => {
+    if (e.isComposing || composing) return;
+    const m = keymap[e.key];
+    if (!m) return;
+    e.preventDefault();
+    send.key(m[0], m[1]);
+    if (e.key === 'Backspace') kbd.value = '';
+  });
+  kbd.addEventListener('focus', () => {
+    keysEl.classList.remove('hidden');
+    $('btnKeyboard').classList.add('active');
+  });
+  kbd.addEventListener('blur', () => {
+    keysEl.classList.add('hidden');
+    $('btnKeyboard').classList.remove('active');
+  });
+
+  $('btnKeyboard').addEventListener('click', () => {
+    if (document.activeElement === kbd) { kbd.blur(); return; }
+    kbd.focus();
+    try { kbd.setSelectionRange(kbd.value.length, kbd.value.length); } catch (_) {}
+  });
+
+  const stripMap = {
+    esc: [0xFF1B, 'Escape'], tab: [0xFF09, 'Tab'],
+    left: [0xFF51, 'ArrowLeft'], up: [0xFF52, 'ArrowUp'],
+    down: [0xFF54, 'ArrowDown'], right: [0xFF53, 'ArrowRight'],
+    back: [0xFF08, 'Backspace'], enter: [0xFF0D, 'Enter']
+  };
+  keysEl.addEventListener('touchstart', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    e.preventDefault();
+    const m = stripMap[b.dataset.k];
+    if (m) send.key(m[0], m[1]);
+  }, { passive: false });
+  keysEl.addEventListener('mousedown', (e) => e.preventDefault());
+  keysEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    const m = stripMap[b.dataset.k];
+    if (m) send.key(m[0], m[1]);
+  });
+
+  /* ---------------- 툴바 ---------------- */
+  function setMode(m, silent) {
+    S.mode = (m === 'direct') ? 'direct' : 'trackpad';
+    padEl.classList.toggle('direct', S.mode === 'direct');
+    modeBtn.querySelector('.ico').textContent = S.mode === 'direct' ? '👆' : '🖱️';
+    modeBtn.querySelector('span:last-child').textContent = S.mode === 'direct' ? '직접터치' : '트랙패드';
+    if (S.mode === 'direct') { cursorEl.classList.remove('on'); }
+    else if (!silent) { centerCursor(); placeCursor(true); }
+    rec({ t: 'mode', mode: S.mode });
+    if (!silent) flash(S.mode === 'direct' ? '직접 터치 모드 · 손가락으로 바로 클릭' : '트랙패드 모드 · 끌어서 이동');
+  }
+  modeBtn.addEventListener('click', () => setMode(S.mode === 'trackpad' ? 'direct' : 'trackpad'));
+
+  $('btnRight').addEventListener('click', () => { click(4); flash('우클릭'); });
+
+  dragBtn.addEventListener('click', () => {
+    S.dragLock = !S.dragLock;
+    dragBtn.classList.toggle('active', S.dragLock);
+    if (S.dragLock) {
+      send.pointer(S.cx, S.cy, 1);
+      flash('드래그 켜짐 · 끌고 놓을 때 다시 눌러');
+    } else {
+      send.pointer(S.cx, S.cy, 0);
+      flash('드래그 꺼짐');
+    }
+  });
+
+  $('btnFit').addEventListener('click', () => {
+    if (!rfb) return;
+    rfb.scaleViewport = true;
+    rfb.resizeSession = true;
+    try { if (typeof rfb._requestRemoteResize === 'function') rfb._requestRemoteResize(); } catch (_) {}
+    try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+    centerCursor();
+    placeCursor(true);
+    flash('화면 맞춤');
+  });
+
+  barToggle.addEventListener('click', () => {
+    const collapsed = barEl.classList.toggle('collapsed');
+    barToggle.textContent = collapsed ? '⌃' : '⌄';
+    barToggle.setAttribute('aria-label', collapsed ? '툴바 펴기' : '툴바 접기');
+    setTimeout(() => { placeCursor(false); }, 60);
+  });
+
+  /* ---------------- 붙여넣기 ---------------- */
+  $('btnPaste').addEventListener('click', () => {
+    pasteText.value = '';
+    pasteEl.classList.remove('hidden');
+    setTimeout(() => { try { pasteText.focus(); } catch (_) {} }, 60);
+  });
+  $('pasteCancel').addEventListener('click', () => { pasteEl.classList.add('hidden'); pasteText.value = ''; });
+  $('pasteSend').addEventListener('click', () => {
+    const text = pasteText.value;
+    pasteEl.classList.add('hidden');
+    pasteText.value = '';
+    if (!text) return;
+    send.paste(text);
+    flash('붙여넣었어요');
+  });
+  $('pasteRead').addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+      const t = await navigator.clipboard.readText();
+      if (t) { pasteText.value = t; flash('클립보드에서 가져왔어요'); }
+      else flash('클립보드가 비어 있어요');
+    } catch (_) {
+      flash('붙여넣기 칸에 직접 길게 눌러 붙여넣어 주세요');
+      try { pasteText.focus(); } catch (_2) {}
+    }
+  });
+
+  /* ---------------- 연결 ---------------- */
+  function wsUrl() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return proto + '//' + location.host + '/websockify';
+  }
+
+  function setLoginBusy(busy) {
+    connectBtn.disabled = !!busy;
+    connectBtn.textContent = busy ? '연결 중…' : '연결';
+  }
+
+  function showLogin(msg, sub) {
+    loginEl.classList.remove('hidden');
+    loginErr.textContent = msg || '';
+    loginSub.textContent = sub || '비밀번호를 입력하면 바로 연결돼요.';
+    setLoginBusy(false);
+    setTimeout(() => { try { pwEl.focus(); } catch (_) {} }, 80);
+  }
+
+  function dispose() {
+    clearTimeout(reconnectTimer);
+    if (rfb) {
+      try { rfb.removeEventListener('connect', onConnected); } catch (_) {}
+      try { rfb.removeEventListener('disconnect', onDisconnected); } catch (_) {}
+      try { rfb.disconnect(); } catch (_) {}
+      rfb = null;
+    }
+    screenEl.innerHTML = '';
+  }
+
+  function open(creds) {
+    dispose();
+    S.conn = 'connecting';
+    S.authFailed = false;
+    try {
+      rfb = new RFB(screenEl, wsUrl(), { credentials: creds || {} });
+    } catch (err) {
+      showLogin('연결을 시작하지 못했어요. (' + String((err && err.message) || err) + ')');
+      return;
+    }
+    rfb.scaleViewport = true;      // 화면에 맞춰 축소
+    rfb.resizeSession = true;      // 원격 해상도도 화면 크기에 맞춤
+    rfb.focusOnClick = false;      // 숨은 입력창 포커스를 뺏지 않도록
+    rfb.showDotCursor = false;
+    rfb.viewOnly = false;
+
+    rfb.addEventListener('connect', onConnected);
+    rfb.addEventListener('disconnect', onDisconnected);
+    rfb.addEventListener('credentialsrequired', onNeedCredentials);
+    rfb.addEventListener('securityfailure', onSecurityFailure);
+    rec({ t: 'open', url: wsUrl(), hasCreds: !!(creds && creds.password) });
+  }
+
+  function onConnected() {
+    S.conn = 'connected';
+    retries = 0;
+    loginEl.classList.add('hidden');
+    setStatus('연결됨', 'ok');
+    hideStatus(1600);
+    try { rfb.scaleViewport = true; rfb.resizeSession = true; } catch (_) {}
+    setTimeout(() => { centerCursor(); placeCursor(true); }, 80);
+  }
+
+  function onNeedCredentials(e) {
+    const types = (e && e.detail && e.detail.types) || ['password'];
+    rec({ t: 'credentialsrequired', types });
+    S.conn = 'needpw';
+    setLoginBusy(false);
+    showLogin('', '비밀번호를 넣고 연결을 누르면 돼.');
+  }
+
+  function onSecurityFailure(e) {
+    const reason = (e && e.detail && e.detail.reason) || '';
+    rec({ t: 'securityfailure', reason });
+    S.authFailed = true;
+    S.conn = 'failed';
+    showLogin('비밀번호가 맞지 않아요. 다시 입력해 주세요.');
+  }
+
+  function onDisconnected(e) {
+    const clean = !!(e && e.detail && e.detail.clean);
+    rec({ t: 'disconnect', clean });
+    if (S.authFailed) { S.conn = 'failed'; showLogin('비밀번호가 맞지 않아요. 다시 입력해 주세요.'); return; }
+    if (S.password && retries < 3) {
+      S.conn = 'off';
+      retries += 1;
+      setStatus('다시 연결하는 중… (' + retries + '/3)', 'warn');
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => { if (!isConnected()) open({ password: S.password }); }, 1600);
+      return;
+    }
+    S.conn = 'off';
+    setStatus('연결이 끊겼어요', 'err');
+    showLogin('연결이 끊겼어요. 비밀번호를 넣고 다시 연결해 주세요.', '계속 끊기면 새로 고침을 눌러 주세요.');
+  }
+
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pw = pwEl.value || (S.conn === 'off' ? S.password : '');
+    if (!pw) { pwEl.focus(); return; }
+    S.password = pw;                 // 메모리에만 보관
+    pwEl.value = '';
+    loginErr.textContent = '';
+    setLoginBusy(true);
+    if (rfb && S.conn === 'needpw') {
+      S.authFailed = false;
+      try { rfb.sendCredentials({ password: pw }); }
+      catch (err) { showLogin('연결에 실패했어요. 다시 시도해 주세요.'); }
+    } else {
+      retries = 0;
+      open({ password: pw });
+    }
+  });
+
+  reloadBtn.addEventListener('click', () => location.reload());
+
+  /* ---------------- 화면 크기 · 키보드 여백 ---------------- */
+  let baseH = window.innerHeight || 0;   // 키보드가 닫힌 상태의 높이
+  function syncViewport() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    if (vv.height >= baseH - 60) baseH = Math.max(baseH, vv.height);
+    let inset = Math.round(baseH - vv.height - vv.offsetTop);
+    if (inset < 40) inset = 0;
+    document.documentElement.style.setProperty('--kb', inset + 'px');
+    placeCursor(false);
+  }
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', () => setTimeout(syncViewport, 250));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
+
+  /* ---------------- 시작 ---------------- */
+  centerCursor();
+  setMode('trackpad', true);
+  syncViewport();
+  placeCursor(false);
+  setStatus('연결하는 중…');
+  open();
+
+  /* 디버그용 손잡이 (주소에 ?debug=1 일 때만) */
+  if (DEBUG) {
+    window.__t = {
+      S, log, send, errs,
+      state: () => ({
+        conn: S.conn, mode: S.mode, connected: isConnected(),
+        scale: !!(rfb && rfb.scaleViewport), resize: !!(rfb && rfb.resizeSession),
+        cursor: { x: Math.round(S.cx), y: Math.round(S.cy) },
+        lastPointer: st.lastPointer,
+        loginVisible: !loginEl.classList.contains('hidden'),
+        pasteVisible: !pasteEl.classList.contains('hidden'),
+        keysVisible: !keysEl.classList.contains('hidden')
+      }),
+      canvasBox: () => { const r = canvasBox(); return r ? { left: r.left, top: r.top, w: r.width, h: r.height } : null; },
+      padBox: () => { const r = padEl.getBoundingClientRect(); return { left: r.left, top: r.top, w: r.width, h: r.height }; },
+      placeCursor: (x, y) => { S.cx = x; S.cy = y; placeCursor(true); },
+      clearLog: () => { log.length = 0; },
+      setMode, open
+    };
+  }
+}
+</script>
+</body>
+</html>
