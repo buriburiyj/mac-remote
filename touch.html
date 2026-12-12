@@ -92,7 +92,7 @@
   .card input[type=password],.card input[type=text],.card textarea{
     width:100%;border-radius:13px;border:1px solid #333c50;background:#0c1017;color:var(--txt);
     padding:14px;font-size:16px;outline:none;font-family:inherit;-webkit-appearance:none;appearance:none}
-  .card textarea{resize:none;line-height:1.5;font-size:15px}
+  .card textarea{resize:none;line-height:1.5;font-size:16px}
   .card input:focus,.card textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,141,255,.16)}
   .card .primary{width:100%;margin-top:14px;border:0;border-radius:13px;background:linear-gradient(180deg,#3f7ff0,#2f6fec);
     color:#fff;font-size:15.5px;font-weight:700;padding:14px;font-family:inherit;letter-spacing:-.3px}
@@ -738,6 +738,11 @@ function init(RFB) {
       return;
     }
     S.conn = 'off';
+    if (!S.password) {
+      setStatus('서버에 연결하지 못했어요', 'err');
+      showLogin('서버에 연결하지 못했어요. 비밀번호를 넣고 다시 연결해 주세요.', '계속 안 되면 새로 고침을 눌러 주세요.');
+      return;
+    }
     setStatus('연결이 끊겼어요', 'err');
     showLogin('연결이 끊겼어요. 비밀번호를 넣고 다시 연결해 주세요.', '계속 끊기면 새로 고침을 눌러 주세요.');
   }
