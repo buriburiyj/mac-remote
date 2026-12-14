@@ -67,6 +67,12 @@ h2.h:first-child{margin-top:4px}
 @keyframes sk{to{background-position:-200% 0}}
 .uhead{display:flex;align-items:center;gap:8px}
 .uhead b{font-size:17px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usub{color:var(--sub);font-size:13px;margin-top:3px;word-break:break-all}
+.ubig{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:10px 0 2px}
+.ubig span{font-size:15px;font-weight:600;color:var(--sub);margin-left:4px}
+.rech{color:var(--sub);font-size:13px;margin:8px 0 2px}
+.rec{font-size:14px;line-height:1.5;color:#d4d5da;word-break:break-word}
+.rec time{color:var(--sub);margin-right:6px}
 .badge{font-size:12px;font-weight:700;border-radius:10px;padding:4px 9px;flex:none}
 .badge.ok{color:var(--ok);background:rgba(45,203,139,.14)}
 .badge.rest{color:#c9cad0;background:rgba(255,255,255,.09)}
@@ -380,8 +386,17 @@ function toMs(v){
   if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
   const s = String(v).trim();
   if (/^\d+$/.test(s)) { const n = +s; return n < 1e12 ? n * 1000 : n; }
-  const t = Date.parse(s);
-  return isNaN(t) ? null : t;
+  const looksDate = /\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|GMT|Z$/.test(s);
+  const t = looksDate ? Date.parse(s) : NaN;
+  if (!isNaN(t)) return t;
+  // "12-14 20:14 (한국시간)" 같은 표기도 읽는다
+  const km = s.match(/(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if (km){
+    const y = new Date().getFullYear();
+    const d = new Date(y, +km[1] - 1, +km[2], +km[3], +km[4]).getTime();
+    return isNaN(d) ? null : d;
+  }
+  return null;
 }
 function mmss(ms){
   const m = Math.round((Date.now() - ms) / 60000);
@@ -428,12 +443,15 @@ function soonCard(title, desc, btn){
 function normService(s, i){
   if (!s || typeof s !== 'object') s = { name: String(s) };
   const name = s.name || s.label || s.service || s.id || s.title || ('서비스 ' + (i + 1));
+  let sub = s.key_name || s.key || '';
+  if (sub === '-' || sub === '없음') sub = '';
   const used = pickNum(s.used != null ? s.used : (s.usage != null ? s.usage : (s.current != null ? s.current : s.count)));
   let limit = pickNum(s.limit != null ? s.limit : (s.quota != null ? s.quota : (s.max != null ? s.max : s.total)));
   if (limit === 0) limit = null;
-  const resetAt = toMs(s.reset_at != null ? s.reset_at : (s.resets_at != null ? s.resets_at : s.reset));
+  const resetAt = toMs(s.reset_at != null ? s.reset_at : (s.resets_at != null ? s.resets_at : (s.reset != null ? s.reset : s.until)));
   const resetText = s.reset_text || s.reset_label || s.resets || '';
-  return { name: String(name), used, limit, unit: s.unit || '', status: statKey(s.status != null ? s.status : s.state),
+  return { name: String(name), sub: String(sub || ''), used, limit, unit: s.unit || '',
+    status: statKey(s.status != null ? s.status : s.state),
     resetAt, resetText: String(resetText || ''), note: s.note || s.reason || '' };
 }
 
@@ -446,16 +464,26 @@ function renderUsage(list){
   }
   list.forEach(u => {
     const card = el('div', 'card');
-    const pct = (u.used != null && u.limit) ? Math.max(0, Math.min(100, u.used / u.limit * 100)) : (u.status === 'off' ? 0 : 0);
-    let html = '<div class="uhead"><b>' + esc(u.name) + '</b><span class="badge ' + u.status + '">' + BADGE[u.status] + '</span></div>' +
-      '<div class="bar ' + u.status + '"><i style="width:' + (u.status === 'off' ? 0 : pct) + '%"></i></div>' +
-      '<div class="umeta"><span>' + (u.used != null && u.limit ? esc(num(u.used) + ' / ' + num(u.limit) + (u.unit ? ' ' + u.unit : '')) :
-        (u.used != null ? esc(num(u.used) + (u.unit ? ' ' + u.unit : '')) : '한도 없음')) + '</span><span>' +
-        (u.status === 'off' ? '' : Math.round(pct) + '%') + '</span></div>';
+    const hasLimit = !!(u.used != null && u.limit);
+    const pct = hasLimit ? Math.max(0, Math.min(100, u.used / u.limit * 100)) : 0;
+    let html = '<div class="uhead"><b>' + esc(u.name) + '</b><span class="badge ' + u.status + '">' + BADGE[u.status] + '</span></div>';
+    if (u.sub) html += '<div class="usub">' + esc(u.sub) + '</div>';
+    if (hasLimit){
+      html += '<div class="bar ' + u.status + '"><i style="width:' + (u.status === 'off' ? 0 : pct) + '%"></i></div>' +
+        '<div class="umeta"><span>' + esc(num(u.used) + ' / ' + num(u.limit) + (u.unit ? ' ' + u.unit : '')) + '</span><span>' +
+        Math.round(pct) + '%</span></div>';
+    } else {
+      html += '<div class="ubig">' + (u.used != null ? esc(num(u.used)) : '—') + '<span>' + esc(u.unit || '회') + '</span></div>' +
+        '<div class="umeta"><span>오늘 사용</span><span></span></div>';
+    }
     let foot = '';
-    if (u.resetAt && u.status !== 'off') foot = '다시 채워짐 · ' + stamp(u.resetAt) + ' (' + mmss(u.resetAt).replace('전', '뒤') + ')';
+    if (u.resetAt && u.status !== 'off'){
+      const left = u.resetAt - Date.now();
+      const when = left > 0 ? ' (' + Math.round(left / 60000) + '분 뒤)' : '';
+      foot = (u.status === 'rest' ? '다시 쓸 수 있어요' : '초기화') + ' · ' + stamp(u.resetAt) + when;
+    }
     if (!foot && u.resetText) foot = u.resetText;
-    if (foot) html += '<div class="umeta" style="margin-top:6px"><span>' + esc(foot) + '</span></div>';
+    if (foot) html += '<div class="umeta" style="margin-top:4px"><span>' + esc(foot) + '</span></div>';
     if (u.status === 'off') html += '<div class="unote">' + esc(u.note || OFF_NOTE) + '</div>';
     else if (u.note) html += '<div class="unote">' + esc(u.note) + '</div>';
     card.innerHTML = html;
@@ -473,6 +501,7 @@ async function loadUsage(manual){
     const r = await fetch(API + '/usage', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
     if (r.status === 401){ st.textContent = '준비 중'; soonCard('비밀번호가 맞지 않아요', '아래 비밀번호에서 다시 넣어 주세요.', null); return; }
     if (r.status === 404){ st.textContent = '준비 중'; soonCard('사용량 연결을 만들고 있어요', '곧 서비스마다 오늘 얼마나 썼는지 여기에서 보여 드릴게요.', '다시 확인'); return; }
+    if (r.status === 429){ st.textContent = '준비 중'; soonCard('지금은 잠깐 막혔어요', '비밀번호를 여러 번 틀렸거나 요청이 많았어요. 조금 뒤에 다시 확인해 주세요.', '다시 확인'); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     let arr = Array.isArray(d) ? d : (d.services || d.usage || d.items || d.list || []);

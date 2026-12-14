@@ -67,6 +67,12 @@ h2.h:first-child{margin-top:4px}
 @keyframes sk{to{background-position:-200% 0}}
 .uhead{display:flex;align-items:center;gap:8px}
 .uhead b{font-size:17px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usub{color:var(--sub);font-size:13px;margin-top:3px;word-break:break-all}
+.ubig{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:10px 0 2px}
+.ubig span{font-size:15px;font-weight:600;color:var(--sub);margin-left:4px}
+.rech{color:var(--sub);font-size:13px;margin:8px 0 2px}
+.rec{font-size:14px;line-height:1.5;color:#d4d5da;word-break:break-word}
+.rec time{color:var(--sub);margin-right:6px}
 .badge{font-size:12px;font-weight:700;border-radius:10px;padding:4px 9px;flex:none}
 .badge.ok{color:var(--ok);background:rgba(45,203,139,.14)}
 .badge.rest{color:#c9cad0;background:rgba(255,255,255,.09)}
@@ -358,8 +364,17 @@ function toMs(v){
   if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;
   const s = String(v).trim();
   if (/^\d+$/.test(s)) { const n = +s; return n < 1e12 ? n * 1000 : n; }
-  const t = Date.parse(s);
-  return isNaN(t) ? null : t;
+  const looksDate = /\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|GMT|Z$/.test(s);
+  const t = looksDate ? Date.parse(s) : NaN;
+  if (!isNaN(t)) return t;
+  // "12-14 20:14 (한국시간)" 같은 표기도 읽는다
+  const km = s.match(/(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if (km){
+    const y = new Date().getFullYear();
+    const d = new Date(y, +km[1] - 1, +km[2], +km[3], +km[4]).getTime();
+    return isNaN(d) ? null : d;
+  }
+  return null;
 }
 function mmss(ms){
   const m = Math.round((Date.now() - ms) / 60000);
