@@ -276,7 +276,7 @@ const MATS = [
    over: {defs:'', paint:'url(#'+id+'d)', op:.95},
    gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="8" ry="4" fill="#fff" opacity=".3" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
  }; }},
- {n:'금속', paint:function(id,c){ const t = mix(c,'#a9b4c2',.68); return {
+ {n:'금속', paint:function(id,c){ const t = mix(c,'#c2ccd8',.78); return {
    defs: lgDef(id, 0, 0, 100, 70, [[0,mix(t,'#000000',.45)],[.18,mix(t,'#ffffff',.6)],[.34,t],[.58,mix(t,'#000000',.35)],[.8,mix(t,'#ffffff',.4)],[1,mix(t,'#000000',.28)]]) +
      patDef(id+'m', 5, 5, '<line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#000" stroke-width=".7" opacity=".07"/>' +
        '<line x1=".6" y1="0" x2=".6" y2="5" stroke="#fff" stroke-width=".7" opacity=".07"/>'),
