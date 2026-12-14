@@ -339,11 +339,12 @@ function charSVG(si, color, eyesCls, matIndex){
   const gloss = P.gloss(hx, hy);
   // 안쪽 입체: 아래쪽 그늘 + 위 왼쪽 테빛을 실루엣에 클립해 넣는다(재질과 무관하게 통통한 느낌)
   const inside = '<ellipse cx="52" cy="90" rx="60" ry="42" fill="url(#' + id + 'sh)"/>' +
-    '<ellipse cx="' + hx + '" cy="' + hy + '" rx="19" ry="12" fill="url(#' + id + 'hl)" transform="rotate(-22 ' + hx + ' ' + hy + ')"/>' +
+    '<path d="' + D + '" fill="none" stroke="#000000" stroke-width="5" stroke-linejoin="round" opacity=".14"/>' +
+    '<ellipse cx="' + hx + '" cy="' + hy + '" rx="16" ry="10" fill="url(#' + id + 'hl)" transform="rotate(-22 ' + hx + ' ' + hy + ')"/>' +
     over + gloss;
   return '<svg viewBox="0 0 100 100"><defs>' + P.defs + (P.over ? P.over.defs : '') +
-      rgDef(id + 'sh', 52, 90, 58, [[0, '#000000', .13], [.6, '#000000', .05], [1, '#000000', 0]]) +
-      rgDef(id + 'hl', hx, hy, 20, [[0, '#ffffff', .55], [.6, '#ffffff', .18], [1, '#ffffff', 0]]) +
+      rgDef(id + 'sh', 52, 92, 56, [[0, '#000000', .10], [.6, '#000000', .03], [1, '#000000', 0]]) +
+      rgDef(id + 'hl', hx, hy, 17, [[0, '#ffffff', .34], [.55, '#ffffff', .12], [1, '#ffffff', 0]]) +
       '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath></defs>' +
     (P.back || '') + fuzz +
     (P.op ? '<g opacity="' + P.op + '">' + body + '</g>' : body) +
