@@ -90,6 +90,32 @@ body.dr #drawer{transform:none}
 .seg button.on{background:#3f4046;color:var(--text)}
 .info{color:var(--sub);font-size:12px;margin-top:14px;text-align:center}
 .save{width:100%;height:50px;border-radius:25px;border:0;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:700;margin-top:18px}
+/* ── 맥 작업 카드 ───────────────────────────────────────────── */
+.task{width:min(90%,352px);background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:20px;margin:8px 0;padding:13px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.task .th{display:flex;align-items:flex-start;gap:8px}
+.task .tn{flex:1;font-size:16px;font-weight:700;line-height:1.35;word-break:break-word}
+.task [hidden]{display:none!important}
+.task .bd{font-size:11px;font-weight:700;border-radius:9px;padding:3px 8px;flex:none;margin-top:2px;white-space:nowrap}
+.task .bd.run{color:var(--on-accent);background:var(--accent)}
+.task .bd.wait{color:#2a2000;background:#FFD21F}
+.task .bd.ok{color:#04220f;background:#2DCB8B}
+.task .bd.bad{color:#2b0d0d;background:#ff8f8a}
+.task .bd.off{color:#c9cad0;background:rgba(255,255,255,.1)}
+.task .st{margin-top:7px;font-size:14px;color:var(--sub);line-height:1.45;word-break:break-word}
+.task .st b{color:var(--text);font-weight:600}
+.task .steps{margin-top:5px;font-size:13px;color:var(--sub);line-height:1.5}
+.task .steps div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task .q{margin-top:9px;font-size:14px;line-height:1.45;color:#ffe9a8;background:rgba(255,210,31,.1);border-radius:12px;padding:9px 11px;word-break:break-word}
+.task .ans{display:flex;gap:8px;margin-top:9px}
+.task .ans button{flex:1;height:42px;border-radius:14px;border:0;font-size:15px;font-weight:700}
+.task .ans .yes{background:var(--accent);color:var(--on-accent)}
+.task .ans .no{background:#3a3b40;color:var(--text)}
+.task .res{margin-top:8px;font-size:14px;line-height:1.5;color:#e9e9ec;white-space:pre-wrap;word-break:break-word}
+.task .foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.task .clk{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.task .stop{margin-left:auto;height:34px;padding:0 13px;border-radius:12px;border:0;background:#E4483F;color:#fff;font-size:14px;font-weight:700;flex:none}
+.task .stop:disabled{opacity:.5}
+.task .hint{font-size:12px;color:var(--sub);margin-top:6px}
 #toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.show{opacity:1}
 </style>
@@ -400,6 +426,227 @@ function setThinking(){
   document.body.classList.toggle('think', pending > 0);
 }
 
+/* ── 맥 작업 넘기기 + 작업 카드 ───────────────────────────────
+   맥에서 할 일(파일·폴더·명령·캡처·저장 공간·배터리·explore의 ?ask=)은
+   Worker POST /task 로 넘기고, 대화창에 카드를 띄워 GET /task 를 15초마다 확인한다. */
+const MAC_TERMS = /(맥|맥북|바탕화면|다운로드|폴더|파일|저장 ?공간|디스크|용량|배터리|스크린샷|화면 ?캡처|캡처|터미널|명령어|쉘)/i;
+const MAC_ACTS = /(정리|만들|생성|실행|캡처|찍|찾|보여|지워|삭제|설치|불러|열어|모아|세어|계산|백업|옮겨|복사|알려|확인|바꿔|이름|줘|박)/;
+function isMacTask(t){
+  const s = (t || '').trim();
+  if (!s) return false;
+  if (/^(맥|맥북)(한테|에서|에|으로|로|좀)\s/.test(s)) return true;
+  if (MAC_TERMS.test(s) && MAC_ACTS.test(s)) return true;
+  return /(파일|폴더|바탕화면|다운로드|스크린샷|터미널)/.test(s) && /(정리|만들|찾|지워|삭제|모아|옮|복사|압축|보여|캐처)/.test(s);
+}
+
+const TASKS = [];
+let forcedAsk = false, askQueue = (new URLSearchParams(location.search).get('ask') || '').trim();
+
+function storeTasks(){
+  cfg.tasks = TASKS.slice(0, 12).map(t => ({ id: t.id, text: t.text, t0: t.t0, state: t.state, step: t.step,
+    steps: (t.steps || []).slice(-6), result: t.result || '', done: !!t.done, woke: !!t.woke }));
+  saveCfg();
+}
+function macAwake(d){
+  if (!d || typeof d !== 'object') return null;
+  if (d.mac && typeof d.mac === 'object') d = d.mac;
+  if (typeof d.awake === 'boolean') return d.awake;
+  const s = String(d.state || d.status || d.mode || '').toLowerCase();
+  if (!s) return null;
+  if (/깨워|깨어|awake|wake|켜짐|on\b/.test(s)) return true;
+  if (/잠|대기|sleep|rest|idle|off\b|꺼짐/.test(s)) return false;
+  return null;
+}
+function parseProg(p){
+  if (!p || !p.body) return null;
+  const s = String(p.body);
+  if (s.indexOf('[진행]') !== 0) return null;
+  const j = s.indexOf('{');
+  if (j < 0) return null;
+  try { return JSON.parse(s.slice(j)); } catch (e) { return null; }
+}
+function parseApproval(p){
+  if (!p || !p.body) return '';
+  const m = /^\[승인요청\]\s*\S+\s*([\s\S]*)$/.exec(String(p.body));
+  return m ? m[1].trim() : '';
+}
+function elapsed(t){
+  const s = Math.max(0, Math.floor((Date.now() - t.t0) / 1000));
+  if (s < 3600) return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  return Math.floor(s / 3600) + '시간 ' + Math.floor((s % 3600) / 60) + '분';
+}
+
+function makeTaskCard(t){
+  const e = $('empty'); if (e){ e.remove(); dayLine(); }
+  const c = document.createElement('div');
+  c.className = 'task';
+  c.innerHTML =
+    '<div class="th"><div class="tn"></div><span class="bd run">진행 중</span></div>' +
+    '<div class="st"></div>' +
+    '<div class="steps"></div>' +
+    '<div class="q" hidden></div>' +
+    '<div class="ans" hidden><button class="yes">허락</button><button class="no">거절</button></div>' +
+    '<div class="res" hidden></div>' +
+    '<div class="foot"><span class="clk">00:00</span><button class="stop">■ 정지</button></div>' +
+    '<div class="hint">그동안 다른 얘기 하셔도 돼요</div>';
+  c.querySelector('.tn').textContent = t.text;
+  c.querySelector('.stop').addEventListener('click', () => stopTask(t));
+  c.querySelector('.ans .yes').addEventListener('click', () => answerTask(t, '허락'));
+  c.querySelector('.ans .no').addEventListener('click', () => answerTask(t, '거절'));
+  list.appendChild(c);
+  t.el = c;
+  drawTask(t);
+  scrollEnd();
+  return c;
+}
+function drawTask(t){
+  const c = t.el; if (!c) return;
+  const q = s => c.querySelector(s);
+  let kind = 'run', badge = '진행 중';
+  if (t.question) { kind = 'wait'; badge = '승인 필요'; }
+  if (t.state === '완료') { kind = 'ok'; badge = '완료'; }
+  else if (t.state === '오류') { kind = 'bad'; badge = '오류'; }
+  else if (t.state === '정지') { kind = 'off'; badge = '정지'; }
+  else if (t.state === '정지 요청') { kind = 'off'; badge = '정지 중'; }
+  const bd = q('.bd'); bd.className = 'bd ' + kind; bd.textContent = badge;
+  let line = t.state || '넘기는 중';
+  if (t.state === '깨우는 중') line = '맥 깨우는 중..(최대 10분)';
+  if (t.step) line += ' · ' + t.step + '단계';
+  if (t.steps && t.steps.length && !t.done) line += ' · ' + t.steps.length + '개 완료';
+  const st = q('.st'); st.textContent = '';
+  const b = document.createElement('b'); b.textContent = line; st.appendChild(b);
+  const sb = q('.steps'); sb.innerHTML = '';
+  (t.steps || []).slice(-2).forEach(s => {
+    const d = document.createElement('div'); d.textContent = '· ' + s; sb.appendChild(d);
+  });
+  const qEl = q('.q');
+  if (t.question){ qEl.hidden = false; qEl.textContent = t.question; } else qEl.hidden = true;
+  q('.ans').hidden = !(t.question && !t.done);
+  const rEl = q('.res');
+  if (t.result){ rEl.hidden = false; rEl.textContent = t.result; } else rEl.hidden = true;
+  q('.clk').textContent = elapsed(t);
+  const stop = q('.stop');
+  stop.hidden = !!t.done;
+  stop.disabled = !!t.done || !t.id;
+  stop.textContent = t.state === '정지 요청' ? '정지하는 중..' : '■ 정지';
+}
+function drawAllTasks(){ TASKS.forEach(drawTask); }
+
+async function wakeMac(t){
+  t.woke = true; t.state = '깨우는 중'; drawTask(t); storeTasks();
+  try {
+    await fetch(API + '/mac/command', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
+      body: JSON.stringify({ cmd: '깨워' }) });
+  } catch (e) {}
+}
+
+async function runTask(text){
+  const t = { id: '', text: text, t0: Date.now(), state: '넘기는 중', step: 0, steps: [], result: '', question: '',
+    done: false, woke: false, poll: null };
+  TASKS.unshift(t); storeTasks();
+  makeTaskCard(t);
+  // 1) 자고 있으면 먼저 깨운다
+  try {
+    const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (r.ok){ const d = await r.json(); if (macAwake(d) === false) await wakeMac(t); }
+  } catch (e) {}
+  // 2) 작업 넘기기
+  try {
+    const r = await fetch(API + '/task', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
+      body: JSON.stringify({ text: text }) });
+    if (r.status === 401){ t.state = '오류'; t.result = '비밀번호가 맞지 않아요. ≡ → 설정에서 다시 넣어 주세요.'; t.done = true; drawTask(t); storeTasks(); return; }
+    if (r.status === 429){ t.state = '오류'; t.result = '지금은 잠깐 막혔어요. 10분 뒤에 다시 보내 주세요.'; t.done = true; drawTask(t); storeTasks(); return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    t.id = d.id || '';
+    if (d.woke || macAwake({ state: d.mac_state }) === false) t.woke = true;
+    if (!t.id){ t.state = '오류'; t.result = '작업 번호를 받지 못했어요.'; t.done = true; drawTask(t); storeTasks(); return; }
+    if (t.state !== '깨우는 중') t.state = '넘겼어요';
+    drawTask(t); storeTasks();
+    startPoll(t);
+  } catch (e) {
+    t.state = '오류'; t.result = '작업을 넘기지 못했어요. (' + e.message + ')'; t.done = true;
+    drawTask(t); storeTasks();
+  }
+}
+
+function startPoll(t){
+  if (t.poll) clearInterval(t.poll);
+  pollTask(t);
+  t.poll = setInterval(() => pollTask(t), 15000);
+}
+async function pollTask(t){
+  if (!t.id || t.done) return;
+  try {
+    const r = await fetch(API + '/task?id=' + encodeURIComponent(t.id), { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    const pr = parseProg(d.progress);
+    if (pr){
+      if (pr.state) t.state = String(pr.state);
+      if (pr.step != null) t.step = Number(pr.step) || 0;
+      if (Array.isArray(pr.steps)) t.steps = pr.steps.map(String);
+      if (pr.result) t.result = String(pr.result);
+      if (/^(완료|오류|정지)$/.test(t.state)) { finishTask(t); return; }
+    }
+    const ap = parseApproval(d.approval);
+    t.question = (d.waiting_approval && ap) ? ap : '';
+    drawTask(t); storeTasks();
+  } catch (e) {}
+}
+function finishTask(t){
+  t.done = true; t.question = '';
+  if (t.poll){ clearInterval(t.poll); t.poll = null; }
+  drawTask(t); storeTasks();
+}
+async function answerTask(t, ans){
+  if (!t.id) return;
+  t.question = ''; t.state = ans === '허락' ? '승인 보냄' : '거절 보냄';
+  drawTask(t);
+  try {
+    await fetch(API + '/task/answer', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
+      body: JSON.stringify({ id: t.id, answer: ans }) });
+  } catch (e) { toast('승인을 보내지 못했어요'); }
+  if (!t.done) startPoll(t);
+}
+async function stopTask(t){
+  if (!t.id || t.done) return;
+  t.state = '정지 요청'; drawTask(t);
+  try {
+    await fetch(API + '/task/stop', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
+      body: JSON.stringify({ id: t.id }) });
+  } catch (e) { toast('정지를 보내지 못했어요'); }
+  if (!t.done) startPoll(t);
+}
+setInterval(() => {
+  TASKS.forEach(t => {
+    if (!t.el) return;
+    const c = t.el.querySelector('.clk');
+    if (c) c.textContent = elapsed(t);
+  });
+}, 1000);
+
+async function handOff(text, alreadySaid){
+  if (!alreadySaid) add('ai', '맥한테 넘길게!');
+  await runTask(text);
+}
+function settleTasks(){
+  const now = Date.now();
+  (cfg.tasks || []).forEach(d => {
+    if (!d || !d.text) return;
+    if (now - (d.t0 || 0) > 6 * 3600 * 1000) return;
+    const t = { id: d.id || '', text: d.text, t0: d.t0 || now, state: d.state || '넘겼어요', step: d.step || 0,
+      steps: Array.isArray(d.steps) ? d.steps : [], result: d.result || '', question: '', done: !!d.done, woke: !!d.woke, poll: null };
+    TASKS.push(t);
+    makeTaskCard(t);
+    if (!t.done && t.id) startPoll(t);
+  });
+}
+
 async function loadHistory(){
   showEmpty();
   if (!cfg.pw) return;
@@ -430,6 +677,12 @@ async function send(){
   if (!cfg.pw){ openSet(); toast('비밀번호를 먼저 넣어 주세요'); return; }
   inp.value = ''; grow(); upd();
   add('user', text); touchConv(text);
+  // explore.html의 ?ask=나 맥 작업 의도는 /chat을 거치지 않고 바로 /task로 넘긴다
+  if (forcedAsk || isMacTask(text)){
+    forcedAsk = false;
+    await handOff(text, false);
+    return;
+  }
   const t = typing(); pending++; setThinking();
   try{
     const r = await fetch(API + '/chat', {
@@ -442,8 +695,11 @@ async function send(){
     if (r.status === 429){ add('ai','지금은 잠깐 막혔어요. 10분 뒤에 다시 보내 주세요.','err'); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    add('ai', d.reply || '(빈 답이 왔어요)');
+    const reply = d.reply || '(빈 답이 왔어요)';
+    add('ai', reply);
     if (d.model){ cfg.model = d.model; saveCfg(); }
+    // 대답이 맥에게 넘기겠다고 하면 /task로 잇는다
+    if (/맥한테 넘길게|맥한테 넘길께|맥에 넘길게/.test(reply)) await handOff(text, true);
   }catch(e){
     t.remove();
     add('ai','연결이 안 돼요. 잠시 뒤 다시 보내 주세요. (' + e.message + ')','err');
@@ -468,9 +724,11 @@ $('dnew').addEventListener('click', newChat);
 
 /* 탭 이동 */
 function go(t){
-  if (t === 'mac') location.href = './';
-  else if (t === 'chat') closeDrawer();
-  else toast('다음 단계에서 만들어요');
+  if (t === 'chat') closeDrawer();
+  else if (t === 'explore') location.href = './explore.html';
+  else if (t === 'mac') location.href = './mac.html';
+  else if (t === 'me') location.href = './me.html';
+  else toast('결과물은 준비 중이에요');
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', ()=>go(b.dataset.t)));
 
@@ -523,7 +781,7 @@ function openSet(){
 $('dset').addEventListener('click', openSet);
 $('setSave').addEventListener('click', ()=>{
   const pw = $('fPw').value.trim();
-  if (pw){ cfg.pw = pw; saveCfg(); loadHistory(); }
+  if (pw){ cfg.pw = pw; saveCfg(); loadHistory().then(() => { if (askQueue) runAsk(); }); }
   closeSheets(); toast('저장했어요');
 });
 
@@ -590,8 +848,18 @@ $('lookSave').addEventListener('click', ()=>{
 });
 
 applyTheme();
-loadHistory();
-if (!cfg.pw) setTimeout(openSet, 400);
+function runAsk(){
+  if (!askQueue) return;
+  if (!cfg.pw){ openSet(); return; }
+  const t = askQueue; askQueue = '';
+  inp.value = t; grow(); upd(); forcedAsk = true; send();
+}
+(async function boot(){
+  await loadHistory();
+  settleTasks();
+  if (!cfg.pw) setTimeout(openSet, 400);
+  else if (askQueue) setTimeout(runAsk, 400);
+})();
 </script>
 </body>
 </html>
