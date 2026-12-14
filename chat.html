@@ -204,9 +204,9 @@ const MATS = [
    gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="9" ry="4.6" fill="#fff" opacity=".42" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
  }; }},
  {n:'젤리', paint:function(id,c){ return {
-   defs: rgDef(id, 36, 22, 88, [[0,mix(c,'#ffffff',.8)],[.45,mix(c,'#ffffff',.18)],[1,mix(c,'#000000',.16)]]) +
+   defs: rgDef(id, 36, 22, 88, [[0,mix(c,'#ffffff',.62)],[.45,c],[1,mix(c,'#000000',.18)]]) +
      lgDef(id+'t', 0, 10, 0, 92, [[0,'#ffffff',0],[.5,'#ffffff',0],[1,'#ffffff',.5]]),
-   paint: 'url(#'+id+')', op: .88,
+   paint: 'url(#'+id+')', op: .9,
    over: {defs:'', paint:'url(#'+id+'t)', op:1},
    gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="12" ry="6.5" fill="#fff" opacity=".62" transform="rotate(-20 '+hx+' '+hy+')"/>' +
      '<circle cx="'+(hx+14)+'" cy="'+(hy+9)+'" r="2.2" fill="#fff" opacity=".6"/>'; }
@@ -221,7 +221,7 @@ const MATS = [
    gloss: function(){ return ''; }
  }; }},
  {n:'발광', paint:function(id,c){ return {
-   defs: rgDef(id, 38, 28, 74, [[0,mix(c,'#ffffff',.92)],[.42,mix(c,'#ffffff',.5)],[1,mix(c,'#ffffff',.12)]]),
+   defs: rgDef(id, 38, 28, 74, [[0,mix(c,'#ffffff',.8)],[.4,mix(c,'#ffffff',.25)],[1,mix(c,'#000000',.12)]]),
    back: '<circle cx="50" cy="50" r="50" fill="url(#'+id+'h)"/>' +
      '<defs>' + rgDef(id+'h', 50, 50, 50, [[0,mix(c,'#ffffff',.55),.85],[.45,mix(c,'#ffffff',.35),.4],[.75,mix(c,'#ffffff',.2),.12],[1,mix(c,'#ffffff',.2),0]]) + '</defs>',
    paint: 'url(#'+id+')',
