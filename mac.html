@@ -492,7 +492,7 @@ async function load(manual){
       const b = el('button', 'btn small', '나 탭 열기');
       b.onclick = () => location.href = './me.html';
       soonBox.appendChild(b);
-      return;
+      stopPoll(); return;
     }
     if (r.status === 404){
       state = 'soon'; st.textContent = '준비 중'; warnBox.hidden = true; data = null; render();
