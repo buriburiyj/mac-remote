@@ -4,7 +4,7 @@ import json, re, threading, http.server, socketserver, functools, time, sys, pat
 from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace/mac-remote'
-PORT = 8781
+PORT = 8795
 LOG = []          # mock이 받은 요청 기록
 MODE = {'task': 'running'}   # running | approval | done
 

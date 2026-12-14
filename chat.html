@@ -715,7 +715,7 @@ function grow(){ inp.style.height = 'auto'; inp.style.height = Math.min(inp.scro
 function upd(){ sendBtn.disabled = !inp.value.trim(); }
 inp.addEventListener('input', ()=>{ grow(); upd(); });
 inp.addEventListener('focus', ()=>{ document.body.classList.add('kb'); setTimeout(scrollEnd,300); });
-inp.addEventListener('blur', ()=>document.body.classList.remove('kb'));
+inp.addEventListener('blur', ()=>setTimeout(()=>document.body.classList.remove('kb'), 220));  // 탭이 끝난 뒤에 하단 탭을 되살린다(누르는 순간 자리가 밀려 보내기가 씹히지 않게)
 sendBtn.addEventListener('click', send);
 
 function newChat(){
