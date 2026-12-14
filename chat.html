@@ -444,7 +444,8 @@ let forcedAsk = false, askQueue = (new URLSearchParams(location.search).get('ask
 
 function storeTasks(){
   cfg.tasks = TASKS.slice(0, 12).map(t => ({ id: t.id, text: t.text, t0: t.t0, state: t.state, step: t.step,
-    steps: (t.steps || []).slice(-6), result: t.result || '', done: !!t.done, woke: !!t.woke }));
+    steps: (t.steps || []).slice(-6), result: t.result || '', done: !!t.done, woke: !!t.woke,
+    stopAt: t.stopAt || 0, apAt: t.apAt || '', ansAt: t.ansAt || '' }));
   saveCfg();
 }
 function macAwake(d){
@@ -530,7 +531,7 @@ function drawTask(t){
   q('.clk').textContent = elapsed(t);
   const stop = q('.stop');
   stop.hidden = !!t.done;
-  stop.disabled = !!t.done || !t.id;
+  stop.disabled = !!t.done || !t.id || t.state === '정지 요청';
   stop.textContent = t.state === '정지 요청' ? '정지하는 중..' : '■ 정지';
 }
 function drawAllTasks(){ TASKS.forEach(drawTask); }
@@ -588,14 +589,24 @@ async function pollTask(t){
     const d = await r.json();
     const pr = parseProg(d.progress);
     if (pr){
-      if (pr.state) t.state = String(pr.state);
+      // 정지를 보낸 뒤에는 맥이 정지·완료·오류를 알려 줄 때까지 '정지 중'을 유지한다
+      // (정지 뒤에 새로 남긴 진행이 있고 1분이 지났으면 맥이 다시 움직인 것으로 보고 그대로 따른다)
+      const prAt = Date.parse(String(pr.updated || '').replace(' ', 'T') + '+09:00');
+      const freshAfterStop = prAt && !isNaN(prAt) && prAt > (t.stopAt || 0) + 2000;
+      const holdStop = t.stopAt && !/^(완료|오류|정지)$/.test(String(pr.state || ''))
+        && !(freshAfterStop && Date.now() - t.stopAt > 60000);
+      if (pr.state && !holdStop) t.state = String(pr.state);
       if (pr.step != null) t.step = Number(pr.step) || 0;
       if (Array.isArray(pr.steps)) t.steps = pr.steps.map(String);
       if (pr.result) t.result = String(pr.result);
       if (/^(완료|오류|정지)$/.test(t.state)) { finishTask(t); return; }
     }
     const ap = parseApproval(d.approval);
-    t.question = (d.waiting_approval && ap) ? ap : '';
+    const apAt = d.approval && d.approval.at ? String(d.approval.at) : '';
+    if (apAt) t.apAt = apAt;
+    // 이미 답한 승인요청은 서버가 계속 기다린다고 해도 다시 띄우지 않는다
+    const answered = apAt && t.ansAt && apAt === t.ansAt;
+    t.question = (d.waiting_approval && ap && !answered) ? ap : '';
     drawTask(t); storeTasks();
   } catch (e) {}
 }
@@ -607,6 +618,7 @@ function finishTask(t){
 async function answerTask(t, ans){
   if (!t.id) return;
   t.question = ''; t.state = ans === '허락' ? '승인 보냄' : '거절 보냄';
+  t.ansAt = t.apAt || '';
   drawTask(t);
   try {
     await fetch(API + '/task/answer', { method: 'POST',
@@ -617,7 +629,7 @@ async function answerTask(t, ans){
 }
 async function stopTask(t){
   if (!t.id || t.done) return;
-  t.state = '정지 요청'; drawTask(t);
+  t.state = '정지 요청'; t.stopAt = Date.now(); drawTask(t);
   try {
     await fetch(API + '/task/stop', { method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
@@ -643,7 +655,8 @@ function settleTasks(){
     if (!d || !d.text) return;
     if (now - (d.t0 || 0) > 6 * 3600 * 1000) return;
     const t = { id: d.id || '', text: d.text, t0: d.t0 || now, state: d.state || '넘겼어요', step: d.step || 0,
-      steps: Array.isArray(d.steps) ? d.steps : [], result: d.result || '', question: '', done: !!d.done, woke: !!d.woke, poll: null };
+      steps: Array.isArray(d.steps) ? d.steps : [], result: d.result || '', question: '', done: !!d.done, woke: !!d.woke,
+      stopAt: d.stopAt || 0, apAt: d.apAt || '', ansAt: d.ansAt || '', poll: null };
     TASKS.push(t);
     makeTaskCard(t);
     if (!t.done && t.id) startPoll(t);
