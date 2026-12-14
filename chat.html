@@ -85,6 +85,9 @@ body.dr #drawer{transform:none}
 .shapes .on .c{box-shadow:0 0 0 3px #2a2b30,0 0 0 5px #fff}
 .shapes .on{color:var(--text)}
 .shapes .c svg{width:80%;height:80%}
+.seg{display:flex;gap:6px;background:var(--card);border-radius:18px;padding:5px;margin-top:16px}
+.seg button{flex:1;height:38px;border:0;background:none;color:var(--sub);border-radius:13px;font-size:14px;font-weight:700}
+.seg button.on{background:#3f4046;color:var(--text)}
 .info{color:var(--sub);font-size:12px;margin-top:14px;text-align:center}
 .save{width:100%;height:50px;border-radius:25px;border:0;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:700;margin-top:18px}
 #toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
@@ -140,8 +143,9 @@ body.dr #drawer{transform:none}
   <div class="chips" id="nameChips"></div>
   <label>색</label>
   <div class="colors" id="colors"></div>
-  <label>모양</label>
-  <div class="shapes" id="shapes"></div>
+  <div class="seg" id="lookTabs"><button data-tab="shape" class="on">모양</button><button data-tab="mat">재질</button></div>
+  <div id="panel-shape"><div class="shapes" id="shapes"></div></div>
+  <div id="panel-mat" hidden><div class="shapes" id="mats"></div></div>
   <button class="save" id="lookSave">저장</button>
 </div>
 <div class="sheet" id="set">
@@ -158,21 +162,134 @@ body.dr #drawer{transform:none}
 const API = 'https://core-chat.buriburiyejun.workers.dev';
 const COLORS = ['#F04B45','#FF8A1F','#FFD21F','#2DCB8B','#1ECFD6','#3B8BFF','#9B6BFF','#E2A8FF','#FF1E9A','#FFB1D8','#E8D3A2','#5EF0D8','#13C93A','#AFC2FF'];
 const NAMES = ['코어','포도','씨앗','맥스'];
+// 모양 14개 = 한글 자음을 굵고 둥글게 뭉친 젤리 덩어리. 모든 획은 round cap/join 스트로크만 쓴다.
+// w: 기본 획 두께, b: 몸통(=%S% 스트로크, %S12%처럼 두께 지정 가능), hl: 하이라이트 위치, e: 눈 중심
 const SHAPES = [
- {n:'동글', b:'<circle cx="50" cy="52" r="36" %F%/>', hl:[38,30], ey:52},
- {n:'몽글', b:'<path d="M50 13C73 12 89 27 87 51C86 75 71 89 48 87C26 86 12 72 14 49C15 28 29 14 50 13Z" %F%/>', hl:[38,28], ey:50},
- {n:'하트', b:'<path d="M50 86C30 72 12 60 12 38C12 24 23 14 35 14C42 14 47 18 50 24C53 18 58 14 65 14C77 14 88 24 88 38C88 60 70 72 50 86Z" %F%/>', hl:[30,28], ey:44},
- {n:'별', b:'<path d="M50 16L60 40.2L86.1 42.3L66.2 59.3L72.3 84.7L50 71L27.7 84.7L33.8 59.3L13.9 42.3L40 40.2Z" %F% %S%/>', hl:[44,38], ey:56},
- {n:'구름', b:'<path d="M28 80C17 80 10 72 10 63C10 54 17 47 26 47C27 33 38 24 50 24C62 24 72 32 74 44C83 45 90 53 90 62C90 72 82 80 72 80Z" %F%/>', hl:[42,36], ey:60},
- {n:'꽃', b:'<circle cx="50" cy="30" r="17" %F%/><circle cx="70.9" cy="45.2" r="17" %F%/><circle cx="62.9" cy="69.8" r="17" %F%/><circle cx="37.1" cy="69.8" r="17" %F%/><circle cx="29.1" cy="45.2" r="17" %F%/><circle cx="50" cy="52" r="22" %F%/>', hl:[44,24], ey:54},
- {n:'물방울', b:'<path d="M50 10C56 22 82 44 82 62C82 79 68 90 50 90C32 90 18 79 18 62C18 44 44 22 50 10Z" %F%/>', hl:[38,50], ey:64},
- {n:'곰귀', b:'<circle cx="24" cy="30" r="13" %F%/><circle cx="76" cy="30" r="13" %F%/><circle cx="50" cy="57" r="32" %F%/>', hl:[38,40], ey:58},
- {n:'고양이귀', b:'<path d="M22 44L24 12L46 30Z" %F% %S%/><path d="M78 44L76 12L54 30Z" %F% %S%/><circle cx="50" cy="57" r="32" %F%/>', hl:[38,40], ey:58},
- {n:'토끼귀', b:'<ellipse cx="38" cy="24" rx="8" ry="19" transform="rotate(-10 38 24)" %F%/><ellipse cx="62" cy="24" rx="8" ry="19" transform="rotate(10 62 24)" %F%/><circle cx="50" cy="63" r="29" %F%/>', hl:[40,46], ey:64},
- {n:'주먹밥', b:'<path d="M50 14C58 14 88 66 88 74C88 84 80 88 70 88H30C20 88 12 84 12 74C12 66 42 14 50 14Z" %F%/><rect x="36" y="70" width="28" height="18" rx="3" fill="#24302a"/>', hl:[46,32], ey:54},
- {n:'푸딩', b:'<path d="M30 30Q30 22 38 22H62Q70 22 70 30L82 80Q83 88 74 88H26Q17 88 18 80Z" %F%/>', hl:[40,32], ey:54},
- {n:'만두', b:'<circle cx="38" cy="32" r="9" %F%/><circle cx="50" cy="28" r="9" %F%/><circle cx="62" cy="32" r="9" %F%/><path d="M12 66C12 44 30 30 50 30C70 30 88 44 88 66C88 78 76 84 50 84C24 84 12 78 12 66Z" %F%/>', hl:[34,44], ey:60},
- {n:'새싹', b:'<path d="M50 30C48 18 40 9 27 9C27 22 36 30 50 30Z" fill="#5ac85a"/><path d="M50 30C52 18 60 9 73 9C73 22 64 30 50 30Z" fill="#4cb84c"/><circle cx="50" cy="60" r="31" %F%/>', hl:[38,44], ey:60}
+ {n:'ㄱ', w:24, b:'<path d="M28 32H70V80" %S%/>', hl:[36,24], e:[49,32]},
+ {n:'ㄴ', w:24, b:'<path d="M32 22V70H74" %S%/>', hl:[30,30], e:[32,42]},
+ {n:'ㄷ', w:24, b:'<path d="M72 24H34V76H72" %S%/>', hl:[52,18], e:[34,50]},
+ {n:'ㄹ', w:16, b:'<path d="M28 18H70V50H32V82H74" %S%/>', hl:[36,12], e:[48,18]},
+ {n:'ㅁ', w:20, b:'<path d="M28 22H72V78H28Z" %S%/>', hl:[38,14], e:[50,22]},
+ {n:'ㅂ', w:20, b:'<path d="M30 76V20H70V76" %S%/><path d="M30 52H70" %S%/>', hl:[34,18], e:[50,52]},
+ {n:'ㅅ', w:22, b:'<path d="M50 28L26 76" %S%/><path d="M50 28L74 76" %S%/>', hl:[59,44], e:[50,35]},
+ {n:'ㅇ', w:28, b:'<circle cx="50" cy="52" r="29" %S%/>', hl:[29,32], e:[50,52]},
+ {n:'ㅈ', w:20, b:'<path d="M28 26H72" %S%/><path d="M50 26L26 76" %S%/><path d="M50 26L74 76" %S%/>', hl:[40,36], e:[50,45]},
+ {n:'ㅊ', w:20, b:'<path d="M50 15V22" %S%/><path d="M28 36H72" %S%/><path d="M50 36L26 82" %S%/><path d="M50 36L74 82" %S%/>', hl:[40,46], e:[50,55]},
+ {n:'ㅋ', w:22, b:'<path d="M28 32H68V82" %S%/><path d="M34 58H62" %S%/>', hl:[35,26], e:[48,32]},
+ {n:'ㅌ', w:22, b:'<path d="M72 24H34V76H72" %S%/><path d="M40 50H68" %S%/>', hl:[52,18], e:[34,50]},
+ {n:'ㅍ', w:14, b:'<path d="M24 18H76" %S%/><path d="M30 18V82" %S%/><path d="M70 18V82" %S%/><path d="M24 82H76" %S%/>', hl:[38,11], e:[50,18]},
+ {n:'ㅎ', w:13, b:'<path d="M44 12H56" %S8%/><path d="M24 31H76" %S%/><circle cx="50" cy="66" r="17" %S13%/>', hl:[33,31], e:[50,66]}
+];
+
+/* ── 재질 12개 ───────────────────────────────────────────────
+   paint(id,c) → {defs, paint, op, over:{defs,paint,op}, back, gloss(hx,hy)}
+   몸통은 같은 패스에 스트로크 페인트만 바꿔 칠하므로 클립 없이 가볍다. */
+function rgDef(id, cx, cy, r, stops){
+  return '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="' + cx + '" cy="' + cy + '" r="' + r + '">' +
+    stops.map(function(s){ return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') +
+    '</radialGradient>';
+}
+function lgDef(id, x1, y1, x2, y2, stops){
+  return '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '">' +
+    stops.map(function(s){ return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') +
+    '</linearGradient>';
+}
+function patDef(id, w, h, inner){
+  return '<pattern id="' + id + '" width="' + w + '" height="' + h + '" patternUnits="userSpaceOnUse">' + inner + '</pattern>';
+}
+const MATS = [
+ {n:'기본', paint:function(id,c){ return {
+   defs: rgDef(id, 38, 28, 74, [[0,mix(c,'#ffffff',.5)],[.6,c],[1,mix(c,'#000000',.14)]]),
+   paint: 'url(#'+id+')',
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="9" ry="4.6" fill="#fff" opacity=".42" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }},
+ {n:'젤리', paint:function(id,c){ return {
+   defs: rgDef(id, 36, 22, 88, [[0,mix(c,'#ffffff',.8)],[.45,mix(c,'#ffffff',.18)],[1,mix(c,'#000000',.16)]]) +
+     lgDef(id+'t', 0, 10, 0, 92, [[0,'#ffffff',0],[.5,'#ffffff',0],[1,'#ffffff',.5]]),
+   paint: 'url(#'+id+')', op: .88,
+   over: {defs:'', paint:'url(#'+id+'t)', op:1},
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="12" ry="6.5" fill="#fff" opacity=".62" transform="rotate(-20 '+hx+' '+hy+')"/>' +
+     '<circle cx="'+(hx+14)+'" cy="'+(hy+9)+'" r="2.2" fill="#fff" opacity=".6"/>'; }
+ }; }},
+ {n:'솜털', paint:function(id,c){ return {
+   defs: rgDef(id, 40, 26, 80, [[0,mix(c,'#ffffff',.7)],[.55,mix(c,'#ffffff',.2)],[1,mix(c,'#000000',.06)]]) +
+     patDef(id+'f', 7.5, 7.5, '<circle cx="2" cy="2" r="1.6" fill="'+mix(c,'#ffffff',.6)+'" opacity=".55"/>' +
+       '<circle cx="5.6" cy="5.2" r="1.3" fill="'+mix(c,'#000000',.2)+'" opacity=".35"/>'),
+   paint: 'url(#'+id+')',
+   fuzz: mix(c,'#000000',.12),
+   over: {defs:'', paint:'url(#'+id+'f)', op:.9},
+   gloss: function(){ return ''; }
+ }; }},
+ {n:'발광', paint:function(id,c){ return {
+   defs: rgDef(id, 38, 28, 74, [[0,mix(c,'#ffffff',.92)],[.42,mix(c,'#ffffff',.5)],[1,mix(c,'#ffffff',.12)]]),
+   back: '<circle cx="50" cy="50" r="50" fill="url(#'+id+'h)"/>' +
+     '<defs>' + rgDef(id+'h', 50, 50, 50, [[0,mix(c,'#ffffff',.55),.85],[.45,mix(c,'#ffffff',.35),.4],[.75,mix(c,'#ffffff',.2),.12],[1,mix(c,'#ffffff',.2),0]]) + '</defs>',
+   paint: 'url(#'+id+')',
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="10" ry="5" fill="#fff" opacity=".55" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }},
+ {n:'고무찰흙', paint:function(id,c){ return {
+   defs: lgDef(id, 0, 8, 0, 94, [[0,mix(c,'#ffffff',.24)],[.65,c],[1,mix(c,'#000000',.16)]]) +
+     patDef(id+'g', 15, 15, '<ellipse cx="4" cy="4" rx="3.4" ry="2.6" fill="#fff" opacity=".13"/>' +
+       '<ellipse cx="11" cy="10.5" rx="3.6" ry="2.8" fill="#000" opacity=".1"/>' +
+       '<ellipse cx="7" cy="13" rx="2.4" ry="1.6" fill="#fff" opacity=".09"/>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'g)', op:1},
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="8" ry="3.6" fill="#fff" opacity=".14" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }},
+ {n:'얼음', paint:function(id,c){ const t = mix(c,'#cfeaff',.62); return {
+   defs: lgDef(id, 8, 0, 92, 100, [[0,mix(t,'#ffffff',.6)],[.45,t],[1,mix(t,'#4b7f9e',.3)]]) +
+     patDef(id+'i', 26, 26, '<path d="M0 22L11 6L18 15L26 4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".65" stroke-linecap="round"/>' +
+       '<path d="M6 26L12 18" stroke="#fff" stroke-width="1.3" fill="none" opacity=".45" stroke-linecap="round"/>'),
+   paint: 'url(#'+id+')', op: .92,
+   over: {defs:'', paint:'url(#'+id+'i)', op:.8},
+   gloss: function(hx,hy){ return '<path d="M'+(hx-6)+' '+(hy+2)+'L'+(hx+7)+' '+(hy-7)+'" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>'; }
+ }; }},
+ {n:'보석', paint:function(id,c){ return {
+   defs: rgDef(id, 50, 50, 54, [[0,mix(c,'#ffffff',.55)],[.35,mix(c,'#ffffff',.18)],[.36,mix(c,'#000000',.08)],[.75,c],[1,mix(c,'#000000',.5)]]) +
+     patDef(id+'j', 28, 28, '<path d="M14 0L28 14L14 28L0 14Z" fill="#fff" opacity=".14"/>' +
+       '<path d="M0 0L14 14L0 28Z" fill="#000" opacity=".12"/>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'j)', op:.9},
+   gloss: function(hx,hy){ return '<path d="M'+(hx-8)+' '+(hy+7)+'L'+(hx+8)+' '+(hy-7)+'" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>'; }
+ }; }},
+ {n:'아이스크림', paint:function(id,c){ const t = mix(c,'#fff7e8',.6); return {
+   defs: lgDef(id, 0, 0, 0, 100, [[0,mix(t,'#ffffff',.55)],[.5,t],[1,mix(t,'#c9a888',.28)]]) +
+     patDef(id+'c', 18, 14, '<path d="M0 7Q4.5 0 9 7T18 7" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7"/>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'c)', op:.85},
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="9" ry="4.6" fill="#fff" opacity=".38" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }},
+ {n:'뜨개질', paint:function(id,c){ return {
+   defs: lgDef(id, 0, 0, 0, 100, [[0,mix(c,'#ffffff',.16)],[1,mix(c,'#000000',.24)]]) +
+     patDef(id+'k', 11, 9, '<path d="M1.5 1.5L5.5 7L9.5 1.5" stroke="'+mix(c,'#000000',.34)+'" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+       '<path d="M1.5 1.5L5.5 7L9.5 1.5" stroke="'+mix(c,'#ffffff',.32)+'" stroke-width="1.2" fill="none" stroke-linecap="round" transform="translate(0,-1.4)"/>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'k)', op:1},
+   gloss: function(){ return ''; }
+ }; }},
+ {n:'도넛', paint:function(id,c){ return {
+   defs: lgDef(id, 0, 0, 0, 100, [[0,mix(c,'#ffffff',.35)],[.55,c],[1,mix(c,'#7a4a2a',.22)]]) +
+     patDef(id+'d', 20, 20, '<g stroke-linecap="round" stroke-width="2.6" fill="none">' +
+       '<path d="M2 4L6 6" stroke="#fff"/><path d="M13 2L16 5" stroke="#FFE07A"/><path d="M8 11L11 14" stroke="#FF9FCF"/>' +
+       '<path d="M16 13L18 16" stroke="#9BE7FF"/><path d="M1 15L4 17" stroke="#B7F5A8"/></g>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'d)', op:.95},
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="8" ry="4" fill="#fff" opacity=".3" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }},
+ {n:'금속', paint:function(id,c){ const t = mix(c,'#a9b4c2',.68); return {
+   defs: lgDef(id, 0, 0, 100, 70, [[0,mix(t,'#000000',.45)],[.18,mix(t,'#ffffff',.6)],[.34,t],[.58,mix(t,'#000000',.35)],[.8,mix(t,'#ffffff',.4)],[1,mix(t,'#000000',.28)]]) +
+     patDef(id+'m', 5, 5, '<line x1="2.5" y1="0" x2="2.5" y2="5" stroke="#000" stroke-width=".7" opacity=".07"/>' +
+       '<line x1=".6" y1="0" x2=".6" y2="5" stroke="#fff" stroke-width=".7" opacity=".07"/>'),
+   paint: 'url(#'+id+')',
+   over: {defs:'', paint:'url(#'+id+'m)', op:1},
+   gloss: function(hx,hy){ return '<path d="M'+(hx-9)+' '+(hy+3)+'L'+(hx+9)+' '+(hy-7)+'" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>'; }
+ }; }},
+ {n:'풍선', paint:function(id,c){ return {
+   defs: rgDef(id, 30, 20, 84, [[0,mix(c,'#ffffff',.95)],[.2,mix(c,'#ffffff',.5)],[.6,c],[1,mix(c,'#000000',.42)]]),
+   paint: 'url(#'+id+')',
+   gloss: function(hx,hy){ return '<ellipse cx="'+hx+'" cy="'+hy+'" rx="12" ry="8" fill="#fff" opacity=".14" transform="rotate(-20 '+hx+' '+hy+')"/>' +
+     '<ellipse cx="'+hx+'" cy="'+hy+'" rx="5.6" ry="3.6" fill="#fff" opacity=".95" transform="rotate(-20 '+hx+' '+hy+')"/>'; }
+ }; }}
 ];
 // 초성(ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ) → 모양 번호
 const CHO = [0,0,1,2,2,3,4,5,5,6,6,7,8,8,9,10,11,12,13];
@@ -187,6 +304,7 @@ cfg.color = cfg.color || '#FF8A1F';
 cfg.convs = cfg.convs || [];
 cfg.conv = cfg.conv || newId();
 if (!('shape' in cfg)) cfg.shape = null;
+if (!('mat' in cfg)) cfg.mat = 0;
 saveCfg();
 
 function newId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -206,17 +324,35 @@ function autoShape(name){
 }
 function curShape(){ return cfg.shape == null ? autoShape(cfg.name) : cfg.shape; }
 
-function charSVG(si, color, eyesCls){
-  const s = SHAPES[si], id = 'g' + (++gid);
-  const F = 'fill="url(#' + id + ')"';
-  const S = 'stroke="url(#' + id + ')" stroke-width="10" stroke-linejoin="round"';
-  const [hx,hy] = s.hl, y = s.ey;
-  return '<svg viewBox="0 0 100 100"><defs><radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="78">' +
-    '<stop offset="0" stop-color="' + mix(color,'#ffffff',.55) + '"/><stop offset=".65" stop-color="' + color + '"/><stop offset="1" stop-color="' + mix(color,'#000000',.15) + '"/></radialGradient></defs>' +
-    s.b.replace(/%F%/g, F).replace(/%S%/g, S) +
-    '<ellipse cx="' + hx + '" cy="' + hy + '" rx="10" ry="5" fill="#fff" opacity=".45" transform="rotate(-20 ' + hx + ' ' + hy + ')"/>' +
-    '<g class="' + (eyesCls || '') + '"><ellipse cx="40" cy="' + y + '" rx="4.6" ry="7.2" fill="#1b1b1b"/><ellipse cx="60" cy="' + y + '" rx="4.6" ry="7.2" fill="#1b1b1b"/>' +
-    '<circle cx="41.5" cy="' + (y-3.5) + '" r="1.4" fill="#fff"/><circle cx="61.5" cy="' + (y-3.5) + '" r="1.4" fill="#fff"/></g></svg>';
+function charSVG(si, color, eyesCls, matIndex){
+  const s = SHAPES[si] || SHAPES[0], id = 'g' + (++gid);
+  const P = (MATS[matIndex|0] || MATS[0]).paint(id, color);
+  // 몸 대비가 약한 밝은 색은 CSS 그림자로 띄운다(테두리 스트로크는 자음 속 구멍을 메워 버려서 안 씀)
+  const strokeFor = function(paint, extra){
+    return function(mm, w){
+      const W = (w ? +w : s.w) + (extra || 0);
+      return 'fill="none" stroke="' + paint + '" stroke-width="' + W + '" stroke-linecap="round" stroke-linejoin="round"';
+    };
+  };
+  const fuzz = P.fuzz ? s.b.replace(/%S(\d*)%/g, function(mm, w){
+    const W = (w ? +w : s.w) + 11;
+    return 'fill="none" stroke="' + P.fuzz + '" stroke-width="' + W + '" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.5 3.8" opacity=".92"';
+  }) : '';
+  const body = s.b.replace(/%S(\d*)%/g, strokeFor(P.paint, 0));
+  const overBody = P.over ? s.b.replace(/%S(\d*)%/g, function(mm, w){
+    return strokeFor(P.over.paint, 0)(mm, w) + ' opacity="' + P.over.op + '"';
+  }) : '';
+  const hx = s.hl[0], hy = s.hl[1], ex = s.e[0], ey = s.e[1];
+  return '<svg viewBox="0 0 100 100"><defs>' + P.defs + (P.over ? P.over.defs : '') + '</defs>' +
+    (P.back || '') + fuzz +
+    (P.op ? '<g opacity="' + P.op + '">' + body + overBody + '</g>' : body + overBody) +
+    P.gloss(hx, hy) +
+    '<g class="' + (eyesCls || '') + '">' +
+      '<ellipse cx="' + (ex-6) + '" cy="' + ey + '" rx="3.2" ry="5" fill="#1b1b1b"/>' +
+      '<ellipse cx="' + (ex+6) + '" cy="' + ey + '" rx="3.2" ry="5" fill="#1b1b1b"/>' +
+      '<circle cx="' + (ex-4.8) + '" cy="' + (ey-2.7) + '" r="1.1" fill="#fff" opacity=".92"/>' +
+      '<circle cx="' + (ex+7.2) + '" cy="' + (ey-2.7) + '" r="1.1" fill="#fff" opacity=".92"/>' +
+    '</g></svg>';
 }
 
 function applyTheme(){
@@ -225,7 +361,7 @@ function applyTheme(){
   st.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
   $('nm').textContent = cfg.name;
   $('dname').textContent = cfg.name;
-  $('avatar').innerHTML = charSVG(curShape(), c, 'eyes');
+  $('avatar').innerHTML = charSVG(curShape(), c, 'eyes', cfg.mat);
   document.title = cfg.name;
 }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
@@ -389,11 +525,27 @@ $('setSave').addEventListener('click', ()=>{
 
 /* 모습 꾸미기 */
 function dShape(){ return draft.shape == null ? autoShape(draft.name) : draft.shape; }
+let lookTab = 'shape';
+function cellBox(box, on, svg, label, fn){
+  const b = document.createElement('button'); b.className = on ? 'on' : '';
+  b.innerHTML = '<div class="c">' + svg + '</div>';
+  b.appendChild(document.createTextNode(label));
+  b.onclick = fn; box.appendChild(b);
+}
+function drawShapes(){
+  const sb = $('shapes'); sb.innerHTML = '';
+  cellBox(sb, draft.shape == null, charSVG(autoShape(draft.name || '코어'), draft.color, null, draft.mat), '이름대로', ()=>{ draft.shape = null; drawLook(); });
+  SHAPES.forEach((s,i)=> cellBox(sb, draft.shape === i, charSVG(i, draft.color, null, draft.mat), s.n, ()=>{ draft.shape = i; drawLook(); }));
+}
+function drawMats(){
+  const mb = $('mats'); mb.innerHTML = '';
+  MATS.forEach((m,i)=> cellBox(mb, (draft.mat|0) === i, charSVG(dShape(), draft.color, null, i), m.n, ()=>{ draft.mat = i; drawLook(); }));
+}
 function drawLook(){
-  const nm = draft.name || '코어';
-  $('pv').innerHTML = charSVG(dShape(), draft.color, 'eyes');
+  const nm = draft.name || '코어', mi = draft.mat|0;
+  $('pv').innerHTML = charSVG(dShape(), draft.color, 'eyes', mi);
   $('pvName').textContent = nm;
-  $('pvSub').textContent = SHAPES[dShape()].n + (draft.shape == null ? ' · 이름 따라가기' : '');
+  $('pvSub').textContent = SHAPES[dShape()].n + ' · ' + MATS[mi].n + (draft.shape == null ? ' · 이름대로' : '');
   const cb = $('colors'); cb.innerHTML = '';
   COLORS.forEach(c=>{
     const b = document.createElement('button');
@@ -402,18 +554,18 @@ function drawLook(){
     b.onclick = ()=>{ draft.color = c; drawLook(); };
     cb.appendChild(b);
   });
-  const sb = $('shapes'); sb.innerHTML = '';
-  const cell = (si, label, on, fn)=>{
-    const b = document.createElement('button'); b.className = on ? 'on' : '';
-    b.innerHTML = '<div class="c">' + charSVG(si, draft.color) + '</div>';
-    b.appendChild(document.createTextNode(label));
-    b.onclick = fn; sb.appendChild(b);
-  };
-  cell(autoShape(nm), '이름 따라가기', draft.shape == null, ()=>{ draft.shape = null; drawLook(); });
-  SHAPES.forEach((s,i)=> cell(i, s.n, draft.shape === i, ()=>{ draft.shape = i; drawLook(); }));
+  if (lookTab === 'shape') drawShapes(); else drawMats();
 }
+function showTab(t){
+  lookTab = t;
+  document.querySelectorAll('#lookTabs button').forEach(b=> b.classList.toggle('on', b.dataset.tab === t));
+  $('panel-shape').hidden = t !== 'shape';
+  $('panel-mat').hidden = t !== 'mat';
+  if (t === 'shape') drawShapes(); else drawMats();
+}
+document.querySelectorAll('#lookTabs button').forEach(b=> b.addEventListener('click', ()=> showTab(b.dataset.tab)));
 function openLook(){
-  draft = {name:cfg.name, color:cfg.color, shape:cfg.shape};
+  draft = {name:cfg.name, color:cfg.color, shape:cfg.shape, mat:cfg.mat|0};
   $('lName').value = cfg.name;
   drawLook(); openSheet('look');
 }
@@ -428,6 +580,7 @@ $('lookSave').addEventListener('click', ()=>{
   cfg.name = draft.name || '코어';
   cfg.color = draft.color;
   cfg.shape = draft.shape;
+  cfg.mat = draft.mat|0;
   saveCfg(); applyTheme(); closeSheets(); toast('저장했어요');
   if ($('empty')) showEmpty();
 });
