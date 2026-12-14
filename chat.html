@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0f1013">
 <title>코어</title>
 <style>
-:root{--bg:#0f1013;--card:#1c1d21;--text:#f2f2f4;--sub:#8e8f96;--accent:#ff8a1f;--accent-light:#ffc08a;--on-accent:#111;--glass:rgba(40,41,46,.55)}
+:root{--bg:#0f1013;--card:#1c1d21;--text:#f2f2f4;--sub:#8e8f96;--accent:#ff8a1f;--on-accent:#111;--glass:rgba(40,41,46,.55)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
@@ -19,9 +19,9 @@ header>*{pointer-events:auto}
 .round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
 .pill{height:44px;padding:0 16px;border-radius:22px;color:var(--text);font-size:16px;font-weight:600}
 #who{display:flex;flex-direction:column;align-items:center}
-#avatar{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#avatar{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4);border:0;padding:0}
 #avatar svg{width:54px;height:54px}
-#eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .think #avatar svg{animation:bob .9s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px)}}
@@ -30,6 +30,8 @@ header>*{pointer-events:auto}
 #tag small:empty{display:none}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 120px) 14px 16px}
 .day{text-align:center;color:var(--sub);font-size:13px;margin:8px 0 14px}
+.empty{text-align:center;margin-top:22vh;color:var(--sub);font-size:15px}
+.empty b{display:block;color:var(--text);font-size:20px;margin-bottom:8px}
 .msg{width:fit-content;max-width:80%;padding:11px 15px;border-radius:22px;margin:6px 0;font-size:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .me{margin-left:auto;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:8px}
 .ai{background:var(--card);border-bottom-left-radius:8px}
@@ -42,23 +44,47 @@ footer{padding:8px 12px calc(env(safe-area-inset-bottom) + 8px)}
 #bar{display:flex;align-items:flex-end;gap:6px;border-radius:28px;padding:6px 6px 6px 12px;background:var(--card)}
 #in{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:16px;line-height:1.4;font-family:inherit;resize:none;max-height:120px;padding:10px 4px}
 #send{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
-#send:disabled{opacity:.35}
+#send:disabled{background:#3a3b40;color:#8e8f96}
 nav{display:flex;margin-top:10px;border-radius:32px;padding:6px}
 nav button{flex:1;height:48px;border:0;background:none;color:var(--text);border-radius:24px;display:grid;place-items:center}
 nav button.on{background:rgba(0,0,0,.5)}
 body.kb nav{display:none}
-#sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:none}
-#sheet{position:fixed;left:8px;right:8px;bottom:8px;z-index:21;background:#2a2b30;border-radius:28px;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(115%);transition:transform .25s;max-height:90dvh;overflow-y:auto}
-body.open #sheetbg{display:block}body.open #sheet{transform:none}
+#drawerbg,#sbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+body.dr #drawerbg,#sbg.show{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:82%;max-width:340px;background:#16171a;z-index:21;transform:translateX(-102%);transition:transform .25s;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);overflow-y:auto;display:flex;flex-direction:column}
+body.dr #drawer{transform:none}
+#drawer h2{font-size:26px;margin:6px 10px 14px}
+.sec{color:var(--sub);font-size:13px;margin:16px 10px 6px;display:flex;justify-content:space-between;align-items:center}
+.mini{border:0;background:none;color:var(--accent);font-size:14px;padding:4px}
+.item{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--text);font-size:17px;padding:12px;border-radius:16px;text-align:left}
+.item.on{background:#2a2b30}
+.item svg{flex:none}
+.conv{font-size:15px;padding:11px 12px}
+.conv span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv time{color:var(--sub);font-size:12px;flex:none}
+.none{color:var(--sub);font-size:14px;padding:6px 12px}
+.spacer{flex:1;min-height:20px}
+.sheet{position:fixed;left:8px;right:8px;bottom:8px;z-index:21;background:#2a2b30;border-radius:28px;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(115%);transition:transform .25s;max-height:90dvh;overflow-y:auto}
+.sheet.open{transform:none}
 .handle{width:40px;height:5px;border-radius:3px;background:#55565c;margin:0 auto 14px}
-#sheet h3{text-align:center;margin:0 0 8px;font-size:18px}
-#sheet label{display:block;color:var(--sub);font-size:13px;margin:16px 0 6px}
-#sheet input{width:100%;height:46px;border-radius:14px;border:0;background:var(--card);color:var(--text);font-size:16px;padding:0 14px;outline:0}
+.sheet h3{text-align:center;margin:0 0 8px;font-size:18px}
+.sheet label{display:block;color:var(--sub);font-size:13px;margin:16px 0 6px}
+.sheet input{width:100%;height:46px;border-radius:14px;border:0;background:var(--card);color:var(--text);font-size:16px;padding:0 14px;outline:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chips button{border:0;background:var(--card);color:var(--text);border-radius:16px;padding:7px 12px;font-size:14px}
 .colors{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;background:var(--card);padding:12px;border-radius:18px}
 .colors button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;padding:0}
 .colors button.on{border-color:#fff}
+#pv{width:120px;height:120px;border-radius:50%;background:#fff;margin:4px auto 0;display:grid;place-items:center}
+#pv svg{width:100px;height:100px}
+#pvName{text-align:center;font-size:20px;font-weight:700;margin-top:10px}
+#pvSub{text-align:center;color:var(--sub);font-size:13px;margin-top:2px}
+.shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.shapes button{border:0;background:none;color:var(--sub);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0}
+.shapes .c{width:100%;aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center}
+.shapes .on .c{box-shadow:0 0 0 3px #2a2b30,0 0 0 5px #fff}
+.shapes .on{color:var(--text)}
+.shapes .c svg{width:80%;height:80%}
 .info{color:var(--sub);font-size:12px;margin-top:14px;text-align:center}
 .save{width:100%;height:50px;border-radius:25px;border:0;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:700;margin-top:18px}
 #toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
@@ -67,12 +93,9 @@ body.open #sheetbg{display:block}body.open #sheet{transform:none}
 </head>
 <body>
 <header>
-  <button class="round glass" id="menu" aria-label="설정"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
+  <button class="round glass" id="menu" aria-label="메뉴"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
   <div id="who">
-    <div id="avatar"><svg viewBox="0 0 100 100"><defs><radialGradient id="jel" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--accent-light)"/><stop offset=".7" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity=".85"/></radialGradient></defs>
-      <path d="M50 13C73 12 89 27 87 51C86 75 71 89 48 87C26 86 12 72 14 49C15 28 29 14 50 13Z" fill="url(#jel)"/>
-      <ellipse cx="38" cy="28" rx="12" ry="6" fill="#fff" opacity=".45" transform="rotate(-20 38 28)"/>
-      <g id="eyes"><ellipse cx="40" cy="50" rx="4.6" ry="7.2" fill="#1b1b1b"/><ellipse cx="60" cy="50" rx="4.6" ry="7.2" fill="#1b1b1b"/><circle cx="41.5" cy="46.5" r="1.4" fill="#fff"/><circle cx="61.5" cy="46.5" r="1.4" fill="#fff"/></g></svg></div>
+    <button id="avatar" aria-label="모습 꾸미기"></button>
     <div id="tag" class="glass"><span id="nm">코어</span><small id="st"></small></div>
   </div>
   <button class="pill glass" id="newc">새 대화</button>
@@ -86,7 +109,7 @@ body.open #sheetbg{display:block}body.open #sheet{transform:none}
     <button id="send" disabled aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
   <nav class="glass">
-    <button class="on" data-t="chat" aria-label="채팅"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4c4.97 0 9 3.36 9 7.5S16.97 19 12 19c-1.1 0-2.2-.17-3.2-.5L4 20l1.3-3.6C3.85 15.1 3 13.4 3 11.5 3 7.36 7.03 4 12 4z"/></svg></button>
+    <button class="on" data-t="chat" aria-label="채팅"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4c4.97 0 9 3.36 9 7.5S16.97 19 12 19c-1.1 0-2.2-.17-3.2-.5L4 20l1.3-3.6C3.850 15.1 3 13.4 3 11.5 3 7.36 7.03 4 12 4z"/></svg></button>
     <button data-t="explore" aria-label="자주 시키는 일"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
     <button data-t="mac" aria-label="맥"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg></button>
     <button data-t="files" aria-label="결과물"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 11h18M10 14h4"/></svg></button>
@@ -94,18 +117,39 @@ body.open #sheetbg{display:block}body.open #sheet{transform:none}
   </nav>
 </footer>
 
-<div id="sheetbg"></div>
-<div id="sheet">
+<div id="drawerbg"></div>
+<aside id="drawer">
+  <h2 id="dname">코어</h2>
+  <div class="sec">탭</div>
+  <div id="dtabs"></div>
+  <div class="sec">대화 <button class="mini" id="dnew">+ 새 대화</button></div>
+  <div id="dconvs"></div>
+  <div class="spacer"></div>
+  <button class="item" id="dset"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</button>
+</aside>
+
+<div id="sbg"></div>
+<div class="sheet" id="look">
   <div class="handle"></div>
-  <h3>설정</h3>
+  <h3>모습 꾸미기</h3>
+  <div id="pv"></div>
+  <div id="pvName"></div>
+  <div id="pvSub"></div>
   <label>이름</label>
-  <input id="fName" maxlength="12" placeholder="코어">
+  <input id="lName" maxlength="12" placeholder="코어">
   <div class="chips" id="nameChips"></div>
-  <label>비밀번호 (Worker에 정한 것)</label>
-  <input id="fPw" type="password" autocomplete="current-password">
   <label>색</label>
   <div class="colors" id="colors"></div>
-  <button class="save" id="save">저장</button>
+  <label>모양</label>
+  <div class="shapes" id="shapes"></div>
+  <button class="save" id="lookSave">저장</button>
+</div>
+<div class="sheet" id="set">
+  <div class="handle"></div>
+  <h3>설정</h3>
+  <label>비밀번호 (Worker에 정한 것)</label>
+  <input id="fPw" type="password" autocomplete="current-password">
+  <button class="save" id="setSave">저장</button>
   <div class="info" id="info"></div>
 </div>
 <div id="toast"></div>
@@ -114,76 +158,138 @@ body.open #sheetbg{display:block}body.open #sheet{transform:none}
 const API = 'https://core-chat.buriburiyejun.workers.dev';
 const COLORS = ['#F04B45','#FF8A1F','#FFD21F','#2DCB8B','#1ECFD6','#3B8BFF','#9B6BFF','#E2A8FF','#FF1E9A','#FFB1D8','#E8D3A2','#5EF0D8','#13C93A','#AFC2FF'];
 const NAMES = ['코어','포도','씨앗','맥스'];
+const SHAPES = [
+ {n:'동글', b:'<circle cx="50" cy="52" r="36" %F%/>', hl:[38,30], ey:52},
+ {n:'몽글', b:'<path d="M50 13C73 12 89 27 87 51C86 75 71 89 48 87C26 86 12 72 14 49C15 28 29 14 50 13Z" %F%/>', hl:[38,28], ey:50},
+ {n:'하트', b:'<path d="M50 86C30 72 12 60 12 38C12 24 23 14 35 14C42 14 47 18 50 24C53 18 58 14 65 14C77 14 88 24 88 38C88 60 70 72 50 86Z" %F%/>', hl:[30,28], ey:44},
+ {n:'별', b:'<path d="M50 16L60 40.2L86.1 42.3L66.2 59.3L72.3 84.7L50 71L27.7 84.7L33.8 59.3L13.9 42.3L40 40.2Z" %F% %S%/>', hl:[44,38], ey:56},
+ {n:'구름', b:'<path d="M28 80C17 80 10 72 10 63C10 54 17 47 26 47C27 33 38 24 50 24C62 24 72 32 74 44C83 45 90 53 90 62C90 72 82 80 72 80Z" %F%/>', hl:[42,36], ey:60},
+ {n:'꽃', b:'<circle cx="50" cy="30" r="17" %F%/><circle cx="70.9" cy="45.2" r="17" %F%/><circle cx="62.9" cy="69.8" r="17" %F%/><circle cx="37.1" cy="69.8" r="17" %F%/><circle cx="29.1" cy="45.2" r="17" %F%/><circle cx="50" cy="52" r="22" %F%/>', hl:[44,24], ey:54},
+ {n:'물방울', b:'<path d="M50 10C56 22 82 44 82 62C82 79 68 90 50 90C32 90 18 79 18 62C18 44 44 22 50 10Z" %F%/>', hl:[38,50], ey:64},
+ {n:'곰귀', b:'<circle cx="24" cy="30" r="13" %F%/><circle cx="76" cy="30" r="13" %F%/><circle cx="50" cy="57" r="32" %F%/>', hl:[38,40], ey:58},
+ {n:'고양이귀', b:'<path d="M22 44L24 12L46 30Z" %F% %S%/><path d="M78 44L76 12L54 30Z" %F% %S%/><circle cx="50" cy="57" r="32" %F%/>', hl:[38,40], ey:58},
+ {n:'토끼귀', b:'<ellipse cx="38" cy="24" rx="8" ry="19" transform="rotate(-10 38 24)" %F%/><ellipse cx="62" cy="24" rx="8" ry="19" transform="rotate(10 62 24)" %F%/><circle cx="50" cy="63" r="29" %F%/>', hl:[40,46], ey:64},
+ {n:'주먹밥', b:'<path d="M50 14C58 14 88 66 88 74C88 84 80 88 70 88H30C20 88 12 84 12 74C12 66 42 14 50 14Z" %F%/><rect x="36" y="70" width="28" height="18" rx="3" fill="#24302a"/>', hl:[46,32], ey:54},
+ {n:'푸딩', b:'<path d="M30 30Q30 22 38 22H62Q70 22 70 30L82 80Q83 88 74 88H26Q17 88 18 80Z" %F%/>', hl:[40,32], ey:54},
+ {n:'만두', b:'<circle cx="38" cy="32" r="9" %F%/><circle cx="50" cy="28" r="9" %F%/><circle cx="62" cy="32" r="9" %F%/><path d="M12 66C12 44 30 30 50 30C70 30 88 44 88 66C88 78 76 84 50 84C24 84 12 78 12 66Z" %F%/>', hl:[34,44], ey:60},
+ {n:'새싹', b:'<path d="M50 30C48 18 40 9 27 9C27 22 36 30 50 30Z" fill="#5ac85a"/><path d="M50 30C52 18 60 9 73 9C73 22 64 30 50 30Z" fill="#4cb84c"/><circle cx="50" cy="60" r="31" %F%/>', hl:[38,44], ey:60}
+];
+// 초성(ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ) → 모양 번호
+const CHO = [0,0,1,2,2,3,4,5,5,6,6,7,8,8,9,10,11,12,13];
+
 const $ = id => document.getElementById(id);
 const list = $('list'), inp = $('in'), sendBtn = $('send');
+let gid = 0, pending = 0, draft = null;
 
 let cfg = JSON.parse(localStorage.getItem('core.cfg') || '{}');
 cfg.name = cfg.name || '코어';
 cfg.color = cfg.color || '#FF8A1F';
+cfg.convs = cfg.convs || [];
 cfg.conv = cfg.conv || newId();
+if (!('shape' in cfg)) cfg.shape = null;
 saveCfg();
-let pickColor = cfg.color, pending = 0;
 
 function newId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function saveCfg(){ localStorage.setItem('core.cfg', JSON.stringify(cfg)); }
 function rgb(h){ const n = parseInt(h.slice(1),16); return [n>>16, (n>>8)&255, n&255]; }
 function mix(h,w,t){ const a=rgb(h), b=rgb(w); return '#' + a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
 function lum(h){ const [r,g,b] = rgb(h).map(v=>{ v/=255; return v<=.03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4); }); return .2126*r + .7152*g + .0722*b; }
-function josa(name){ const c = name.charCodeAt(name.length-1); return (c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28) ? '이야' : '야'; }
+function hasJong(n){ const c = n.charCodeAt(n.length-1); return c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28 > 0; }
+
+function autoShape(name){
+  name = (name || '코어').trim();
+  const c = name.charCodeAt(0);
+  if (c>=0xAC00 && c<=0xD7A3) return CHO[Math.floor((c-0xAC00)/588)];
+  const u = name.toUpperCase().charCodeAt(0);
+  if (u>=65 && u<=90) return (u-65) % 14;
+  return 0;
+}
+function curShape(){ return cfg.shape == null ? autoShape(cfg.name) : cfg.shape; }
+
+function charSVG(si, color, eyesCls){
+  const s = SHAPES[si], id = 'g' + (++gid);
+  const F = 'fill="url(#' + id + ')"';
+  const S = 'stroke="url(#' + id + ')" stroke-width="10" stroke-linejoin="round"';
+  const [hx,hy] = s.hl, y = s.ey;
+  return '<svg viewBox="0 0 100 100"><defs><radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="78">' +
+    '<stop offset="0" stop-color="' + mix(color,'#ffffff',.55) + '"/><stop offset=".65" stop-color="' + color + '"/><stop offset="1" stop-color="' + mix(color,'#000000',.15) + '"/></radialGradient></defs>' +
+    s.b.replace(/%F%/g, F).replace(/%S%/g, S) +
+    '<ellipse cx="' + hx + '" cy="' + hy + '" rx="10" ry="5" fill="#fff" opacity=".45" transform="rotate(-20 ' + hx + ' ' + hy + ')"/>' +
+    '<g class="' + (eyesCls || '') + '"><ellipse cx="40" cy="' + y + '" rx="4.6" ry="7.2" fill="#1b1b1b"/><ellipse cx="60" cy="' + y + '" rx="4.6" ry="7.2" fill="#1b1b1b"/>' +
+    '<circle cx="41.5" cy="' + (y-3.5) + '" r="1.4" fill="#fff"/><circle cx="61.5" cy="' + (y-3.5) + '" r="1.4" fill="#fff"/></g></svg>';
+}
 
 function applyTheme(){
-  const s = document.documentElement.style, c = cfg.color;
-  s.setProperty('--accent', c);
-  s.setProperty('--accent-light', mix(c,'#ffffff',.5));
-  s.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
+  const st = document.documentElement.style, c = cfg.color;
+  st.setProperty('--accent', c);
+  st.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
   $('nm').textContent = cfg.name;
+  $('dname').textContent = cfg.name;
+  $('avatar').innerHTML = charSVG(curShape(), c, 'eyes');
   document.title = cfg.name;
 }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
 function scrollEnd(){ list.scrollTop = list.scrollHeight; }
+
+function showEmpty(){
+  list.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'empty'; d.id = 'empty';
+  d.innerHTML = '<b></b>편하게 말 걸어 줘';
+  d.querySelector('b').textContent = cfg.name + (hasJong(cfg.name) ? '이' : '가') + ' 맥에서 기다리고 있어요';
+  list.appendChild(d);
+}
+function dayLine(t){
+  const d = document.createElement('div'); d.className = 'day';
+  const dt = t ? new Date(t) : new Date();
+  d.textContent = isNaN(dt) ? '' : dt.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
+  list.appendChild(d);
+}
 function add(role, text, cls){
+  const e = $('empty'); if (e){ e.remove(); dayLine(); }
   const d = document.createElement('div');
   d.className = 'msg ' + (role==='user' ? 'me' : 'ai') + (cls ? ' '+cls : '');
   d.textContent = text;
   list.appendChild(d); scrollEnd(); return d;
 }
-function dayLine(){
-  const d = document.createElement('div'); d.className = 'day';
-  d.textContent = '오늘 ' + new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
-  list.appendChild(d);
-}
 function typing(){
   const d = document.createElement('div'); d.className = 'msg ai typing';
   d.innerHTML = '<i></i><i></i><i></i>'; list.appendChild(d); scrollEnd(); return d;
 }
-function greet(){ add('ai', '안녕! 나 ' + cfg.name + josa(cfg.name) + '. 편하게 말 걸어 줘.'); }
 function setThinking(){
   $('st').textContent = pending ? '생각 중...' : '';
   document.body.classList.toggle('think', pending > 0);
 }
 
 async function loadHistory(){
-  list.innerHTML = ''; dayLine();
-  if (cfg.pw){
-    try{
-      const r = await fetch(API + '/history?conversation_id=' + encodeURIComponent(cfg.conv), {headers:{Authorization:'Bearer ' + cfg.pw}});
-      if (r.ok){
-        const d = await r.json();
-        const arr = Array.isArray(d) ? d : (d.messages || d.history || []);
-        if (arr.length > 1 && String(arr[0].created_at) > String(arr[arr.length-1].created_at)) arr.reverse();
-        arr.forEach(m => add(m.role==='user' ? 'user' : 'ai', m.content || ''));
-      }
-    }catch(e){}
-  }
-  if (list.children.length <= 1) greet();
+  showEmpty();
+  if (!cfg.pw) return;
+  try{
+    const r = await fetch(API + '/history?conversation_id=' + encodeURIComponent(cfg.conv), {headers:{Authorization:'Bearer ' + cfg.pw}});
+    if (!r.ok) return;
+    const d = await r.json();
+    const arr = Array.isArray(d) ? d : (d.messages || d.history || []);
+    if (!arr.length) return;
+    if (arr.length > 1 && String(arr[0].created_at) > String(arr[arr.length-1].created_at)) arr.reverse();
+    list.innerHTML = ''; dayLine(arr[0].created_at);
+    arr.forEach(m => add(m.role==='user' ? 'user' : 'ai', m.content || ''));
+  }catch(e){}
+}
+
+function touchConv(text){
+  let c = cfg.convs.find(x => x.id === cfg.conv);
+  if (!c){ c = {id:cfg.conv, title:text.slice(0,24)}; cfg.convs.unshift(c); }
+  c.t = Date.now();
+  cfg.convs.sort((a,b) => b.t - a.t);
+  cfg.convs = cfg.convs.slice(0,30);
+  saveCfg();
 }
 
 async function send(){
   const text = inp.value.trim();
   if (!text) return;
-  if (!cfg.pw){ openSheet(); toast('비밀번호를 먼저 넣어 주세요'); return; }
+  if (!cfg.pw){ openSet(); toast('비밀번호를 먼저 넣어 주세요'); return; }
   inp.value = ''; grow(); upd();
-  add('user', text);
+  add('user', text); touchConv(text);
   const t = typing(); pending++; setThinking();
   try{
     const r = await fetch(API + '/chat', {
@@ -192,8 +298,8 @@ async function send(){
       body: JSON.stringify({conversation_id:cfg.conv, message:text, name:cfg.name, mac_status:'아직 연결 안 됨'})
     });
     t.remove();
-    if (r.status === 401){ add('ai','비밀번호가 맞지 않아요. 왼쪽 위 ≡ 에서 다시 넣어 주세요.','err'); return; }
-    if (r.status === 429){ add('ai','지금은 잠깐 막혔어요. 비밀번호를 여러 번 틀렸거나 AI 한도에 걸렸을 수 있어요. 10분 뒤에 다시 보내 주세요.','err'); return; }
+    if (r.status === 401){ add('ai','비밀번호가 맞지 않아요. ≡ → 설정에서 다시 넣어 주세요.','err'); return; }
+    if (r.status === 429){ add('ai','지금은 잠깐 막혔어요. 10분 뒤에 다시 보내 주세요.','err'); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     add('ai', d.reply || '(빈 답이 왔어요)');
@@ -213,55 +319,122 @@ inp.addEventListener('focus', ()=>{ document.body.classList.add('kb'); setTimeou
 inp.addEventListener('blur', ()=>document.body.classList.remove('kb'));
 sendBtn.addEventListener('click', send);
 
-$('newc').addEventListener('click', ()=>{
+function newChat(){
   cfg.conv = newId(); saveCfg();
-  list.innerHTML = ''; dayLine(); greet(); toast('새 대화를 시작했어요');
-});
+  showEmpty(); closeDrawer(); toast('새 대화를 시작했어요');
+}
+$('newc').addEventListener('click', newChat);
+$('dnew').addEventListener('click', newChat);
 
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', ()=>{
-  if (b.dataset.t === 'mac') location.href = './';
-  else if (b.dataset.t !== 'chat') toast('다음 단계에서 만들어요');
-}));
+/* 탭 이동 */
+function go(t){
+  if (t === 'mac') location.href = './';
+  else if (t === 'chat') closeDrawer();
+  else toast('다음 단계에서 만들어요');
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', ()=>go(b.dataset.t)));
 
-function openSheet(){
-  $('fName').value = cfg.name;
+/* 왼쪽 메뉴 */
+function ago(t){
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+  return Math.floor(h / 24) + '일 전';
+}
+function drawDrawer(){
+  const tabs = $('dtabs'); tabs.innerHTML = '';
+  document.querySelectorAll('nav button').forEach(b=>{
+    const it = document.createElement('button');
+    it.className = 'item' + (b.dataset.t === 'chat' ? ' on' : '');
+    it.innerHTML = b.innerHTML;
+    it.appendChild(document.createTextNode(b.getAttribute('aria-label')));
+    it.onclick = ()=>go(b.dataset.t);
+    tabs.appendChild(it);
+  });
+  const box = $('dconvs'); box.innerHTML = '';
+  if (!cfg.convs.length){ box.innerHTML = '<div class="none">아직 대화가 없어요</div>'; return; }
+  cfg.convs.forEach(c=>{
+    const it = document.createElement('button');
+    it.className = 'item conv' + (c.id === cfg.conv ? ' on' : '');
+    const sp = document.createElement('span'); sp.textContent = c.title || '대화';
+    const tm = document.createElement('time'); tm.textContent = ago(c.t);
+    it.append(sp, tm);
+    it.onclick = ()=>{ cfg.conv = c.id; saveCfg(); closeDrawer(); loadHistory(); };
+    box.appendChild(it);
+  });
+}
+function openDrawer(){ drawDrawer(); document.body.classList.add('dr'); }
+function closeDrawer(){ document.body.classList.remove('dr'); }
+$('menu').addEventListener('click', openDrawer);
+$('drawerbg').addEventListener('click', closeDrawer);
+
+/* 아래에서 올라오는 창 */
+function openSheet(id){ closeDrawer(); $(id).classList.add('open'); $('sbg').classList.add('show'); }
+function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $('sbg').classList.remove('show'); }
+$('sbg').addEventListener('click', closeSheets);
+
+/* 설정 */
+function openSet(){
   $('fPw').value = '';
   $('fPw').placeholder = cfg.pw ? '저장됨 (바꿀 때만 입력)' : '비밀번호 입력';
-  pickColor = cfg.color; drawColors();
   $('info').textContent = cfg.model ? '마지막으로 쓴 두뇌: ' + cfg.model : '';
-  document.body.classList.add('open');
+  openSheet('set');
 }
-function closeSheet(){ document.body.classList.remove('open'); }
-function drawColors(){
-  const box = $('colors'); box.innerHTML = '';
+$('dset').addEventListener('click', openSet);
+$('setSave').addEventListener('click', ()=>{
+  const pw = $('fPw').value.trim();
+  if (pw){ cfg.pw = pw; saveCfg(); loadHistory(); }
+  closeSheets(); toast('저장했어요');
+});
+
+/* 모습 꾸미기 */
+function dShape(){ return draft.shape == null ? autoShape(draft.name) : draft.shape; }
+function drawLook(){
+  const nm = draft.name || '코어';
+  $('pv').innerHTML = charSVG(dShape(), draft.color, 'eyes');
+  $('pvName').textContent = nm;
+  $('pvSub').textContent = SHAPES[dShape()].n + (draft.shape == null ? ' · 이름 따라가기' : '');
+  const cb = $('colors'); cb.innerHTML = '';
   COLORS.forEach(c=>{
     const b = document.createElement('button');
-    b.style.background = c; b.className = c===pickColor ? 'on' : '';
+    b.style.background = c; b.className = c === draft.color ? 'on' : '';
     b.setAttribute('aria-label', c);
-    b.onclick = ()=>{ pickColor = c; drawColors(); };
-    box.appendChild(b);
+    b.onclick = ()=>{ draft.color = c; drawLook(); };
+    cb.appendChild(b);
   });
+  const sb = $('shapes'); sb.innerHTML = '';
+  const cell = (si, label, on, fn)=>{
+    const b = document.createElement('button'); b.className = on ? 'on' : '';
+    b.innerHTML = '<div class="c">' + charSVG(si, draft.color) + '</div>';
+    b.appendChild(document.createTextNode(label));
+    b.onclick = fn; sb.appendChild(b);
+  };
+  cell(autoShape(nm), '이름 따라가기', draft.shape == null, ()=>{ draft.shape = null; drawLook(); });
+  SHAPES.forEach((s,i)=> cell(i, s.n, draft.shape === i, ()=>{ draft.shape = i; drawLook(); }));
+}
+function openLook(){
+  draft = {name:cfg.name, color:cfg.color, shape:cfg.shape};
+  $('lName').value = cfg.name;
+  drawLook(); openSheet('look');
 }
 NAMES.forEach(n=>{
   const b = document.createElement('button'); b.textContent = n;
-  b.onclick = ()=>{ $('fName').value = n; };
+  b.onclick = ()=>{ $('lName').value = n; draft.name = n; drawLook(); };
   $('nameChips').appendChild(b);
 });
-$('menu').addEventListener('click', openSheet);
-$('sheetbg').addEventListener('click', closeSheet);
-$('save').addEventListener('click', ()=>{
-  const hadPw = !!cfg.pw;
-  cfg.name = $('fName').value.trim() || '코어';
-  const pw = $('fPw').value.trim();
-  if (pw) cfg.pw = pw;
-  cfg.color = pickColor;
-  saveCfg(); applyTheme(); closeSheet(); toast('저장했어요');
-  if (!hadPw && cfg.pw) loadHistory();
+$('lName').addEventListener('input', e=>{ draft.name = e.target.value.trim(); drawLook(); });
+$('avatar').addEventListener('click', openLook);
+$('lookSave').addEventListener('click', ()=>{
+  cfg.name = draft.name || '코어';
+  cfg.color = draft.color;
+  cfg.shape = draft.shape;
+  saveCfg(); applyTheme(); closeSheets(); toast('저장했어요');
+  if ($('empty')) showEmpty();
 });
 
 applyTheme();
 loadHistory();
-if (!cfg.pw) setTimeout(openSheet, 400);
+if (!cfg.pw) setTimeout(openSet, 400);
 </script>
 </body>
 </html>
