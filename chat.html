@@ -445,6 +445,7 @@ let forcedAsk = false, askQueue = (new URLSearchParams(location.search).get('ask
 function storeTasks(){
   cfg.tasks = TASKS.slice(0, 12).map(t => ({ id: t.id, text: t.text, t0: t.t0, state: t.state, step: t.step,
     steps: (t.steps || []).slice(-6), result: t.result || '', done: !!t.done, woke: !!t.woke,
+    doneAt: t.doneAt || 0, shown: !!t.shown,
     stopAt: t.stopAt || 0, apAt: t.apAt || '', ansAt: t.ansAt || '' }));
   saveCfg();
 }
@@ -472,7 +473,8 @@ function parseApproval(p){
   return m ? m[1].trim() : '';
 }
 function elapsed(t){
-  const s = Math.max(0, Math.floor((Date.now() - t.t0) / 1000));
+  const end = t.done && t.doneAt ? t.doneAt : Date.now();
+  const s = Math.max(0, Math.floor((end - t.t0) / 1000));
   if (s < 3600) return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   return Math.floor(s / 3600) + '시간 ' + Math.floor((s % 3600) / 60) + '분';
 }
@@ -612,8 +614,17 @@ async function pollTask(t){
 }
 function finishTask(t){
   t.done = true; t.question = '';
+  if (!t.doneAt) t.doneAt = Date.now();
   if (t.poll){ clearInterval(t.poll); t.poll = null; }
-  drawTask(t); storeTasks();
+  const fin = /^(완료|오류|정지)$/.test(String(t.state || ''));
+  drawTask(t);
+  // 끝난 작업의 결과는 카드에만 두지 않고 캐릭터 말풍선으로도 대화에 띄운다(한 번만)
+  const text = String(t.result || '').trim();
+  if (!t.shown && text && (t.state === '완료' || t.state === '오류')){
+    t.shown = true;
+    add('ai', text, t.state === '오류' ? 'err' : '');
+  }
+  storeTasks();
 }
 async function answerTask(t, ans){
   if (!t.id) return;
@@ -639,7 +650,7 @@ async function stopTask(t){
 }
 setInterval(() => {
   TASKS.forEach(t => {
-    if (!t.el) return;
+    if (!t.el || t.done) return;
     const c = t.el.querySelector('.clk');
     if (c) c.textContent = elapsed(t);
   });
@@ -656,6 +667,7 @@ function settleTasks(){
     if (now - (d.t0 || 0) > 6 * 3600 * 1000) return;
     const t = { id: d.id || '', text: d.text, t0: d.t0 || now, state: d.state || '넘겼어요', step: d.step || 0,
       steps: Array.isArray(d.steps) ? d.steps : [], result: d.result || '', question: '', done: !!d.done, woke: !!d.woke,
+      doneAt: d.doneAt || 0, shown: d.done === true ? true : !!d.shown,
       stopAt: d.stopAt || 0, apAt: d.apAt || '', ansAt: d.ansAt || '', poll: null };
     TASKS.push(t);
     makeTaskCard(t);

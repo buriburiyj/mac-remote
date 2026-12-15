@@ -84,6 +84,7 @@ h2.h:first-child{margin-top:4px}
 .umeta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--sub)}
 .unote{margin-top:10px;font-size:15px;color:#c9cad0;background:rgba(255,255,255,.05);border-radius:12px;padding:9px 11px;line-height:1.4}
 .soon .badge{display:inline-block}
+.soon input{width:100%;height:50px;border-radius:14px;border:0;background:#0f1013;color:var(--text);font-size:16px;padding:0 14px;outline:0;margin-top:12px;border:1px solid var(--line);font-family:inherit}
 .list{padding:4px 6px}
 .item{display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;color:var(--text);font-size:17px;min-height:54px;padding:7px 10px;border-radius:16px;text-align:left}
 .item:active{background:#2a2b30}
@@ -143,8 +144,9 @@ h2.h:first-child{margin-top:4px}
       <button class="btn" data-cmd="단축 30">−30분</button>
     </div>
     <a class="btn go" href="https://remotedesktop.google.com/access?authuser=yjunclaude@gmail.com" target="_blank" rel="noopener">화면 접속 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/></svg></a>
-    <button class="btn danger" id="sleep">지금 재우기</button>
+    <button class="btn danger" id="sleep" data-cmd="재워">지금 재우기</button>
   </div>
+  <div id="cmdmsg" class="msg"></div>
   <p class="foot">완전히 꺼진 맥은 원격으로 못 켜요.<br>깨우기는 잠들어 있는 맥에만 통해요.</p>
 </main>
 
@@ -435,10 +437,14 @@ function readBattery(v){
 }
 function parseRecent(v){
   if (!v) return [];
-  if (typeof v === 'string') return v.split(/\n+/).filter(Boolean).slice(0, 3).map(x => ({ x }));
+  if (typeof v === 'string') return v.split(/\n+/).filter(Boolean).slice(0, 5).map(x => ({ x }));
   if (!Array.isArray(v)) return [];
-  return v.slice(0, 3).map(r => (typeof r === 'string') ? { x: r } :
-    { t: r.time || r.at || r.when || '', x: r.text || r.label || r.body || r.event || r.name || '' }).filter(r => r.x);
+  return v.slice(0, 5).map(r => {
+    if (typeof r === 'string') return { x: r };
+    const raw = r.time || r.at || r.when || '';
+    const ms = toMs(raw);
+    return { t: ms ? stamp(ms) : String(raw || ''), x: r.text || r.label || r.body || r.event || r.name || '' };
+  }).filter(r => r.x);
 }
 function norm(d){
   if (!d || typeof d !== 'object') return null;
@@ -511,21 +517,17 @@ async function load(manual){
   if (!cfg.pw){
     state = 'nopw'; st.textContent = '준비 중';
     warnBox.hidden = true;
-    soon('비밀번호가 아직 없어요', '나 탭에서 비밀번호를 넣으면 맥 상태를 볼 수 있어요.', null);
-    const b = el('button', 'btn small', '나 탭 열기');
-    b.onclick = () => location.href = './me.html';
-    soonBox.appendChild(b);
+    stopPoll();
+    askPw('비밀번호가 필요해요', '한 번 넣으면 이 기기에 저장돼요.', null);
     return;
   }
   try {
     const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
     if (r.status === 401){
       state = 'auth'; st.textContent = '준비 중'; warnBox.hidden = true; data = null; render();
-      soon('비밀번호가 맞지 않아요', '나 탭에서 비밀번호를 다시 넣어 주세요.', null);
-      const b = el('button', 'btn small', '나 탭 열기');
-      b.onclick = () => location.href = './me.html';
-      soonBox.appendChild(b);
-      stopPoll(); return;
+      stopPoll();
+      askPw('비밀번호가 맞지 않아요', '다시 넣어 주세요.', null);
+      return;
     }
     if (r.status === 404){
       state = 'soon'; st.textContent = '준비 중'; warnBox.hidden = true; data = null; render();
@@ -552,22 +554,80 @@ async function load(manual){
 function startPoll(){ if (timer) return; polling = true; timer = setInterval(() => { if (!document.hidden) load(false); }, 15000); }
 function stopPoll(){ polling = false; if (timer){ clearInterval(timer); timer = null; } }
 
+function cmdMsg(text, bad){
+  const el = $('cmdmsg'); if (!el) return;
+  el.className = 'msg' + (bad ? ' err' : '');
+  el.textContent = text || '';
+}
+// 비밀번호 입력 창: 없거나 틀렸을 때 #soon 자리에 입력칸을 띄운다.
+function askPw(title, desc, retry){
+  statusBox.innerHTML = ''; statusBox.hidden = true;
+  warnBox.hidden = true;
+  soonBox.hidden = false;
+  soonBox.innerHTML = '<div class="em">🔒</div><span class="badge rest">비밀번호</span><b>' + esc(title) + '</b><p>' + desc + '</p>';
+  const inp = document.createElement('input');
+  inp.type = 'password'; inp.placeholder = '비밀번호 입력'; inp.autocomplete = 'current-password';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;margin-top:10px;align-items:center';
+  const ok = document.createElement('button');
+  ok.className = 'btn small'; ok.textContent = '저장';
+  const msg = document.createElement('div'); msg.className = 'msg err';
+  const done = async () => {
+    const pw = inp.value.trim();
+    if (!pw){ msg.textContent = '비밀번호를 넣어 주세요.'; return; }
+    ok.disabled = true; msg.textContent = '확인하는 중..';
+    let res = 0;
+    try {
+      const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + pw }, cache: 'no-store' });
+      res = r.status;
+    } catch (e) { res = 0; }
+    ok.disabled = false;
+    if (res === 200 || res === 502 || res === 503){
+      // 502·503 은 비밀번호가 아니라 맥·GitHub 쪽 문제라서 저장하고 넘긴다
+      cfg.pw = pw; saveCfg(); soonBox.hidden = true; soonBox.innerHTML = ''; cmdMsg('');
+      if (typeof retry === 'function') retry(); else load(true);
+      return;
+    }
+    if (res === 401){ msg.textContent = '비밀번호가 맞지 않아요. 다시 넣어 주세요.'; return; }
+    if (res === 429){ msg.textContent = '시도가 너무 많아요. 10분 뒤에 다시 해 주세요.'; return; }
+    msg.textContent = '확인하지 못했어요(' + (res || '연결 실패') + '). 잠시 뒤 다시 해 주세요.';
+  };
+  ok.onclick = done;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(); });
+  row.appendChild(inp); row.appendChild(ok);
+  soonBox.appendChild(row);
+  soonBox.appendChild(msg);
+  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+}
+
 async function cmd(c){
-  if (state === 'soon'){ toast('아직 준비 중이에요'); return; }
-  if (!cfg.pw){ toast('비밀번호를 먼저 넣어 주세요'); return; }
+  if (!cfg.pw){ cmdMsg(''); askPw('비밀번호가 필요해요', '한 번 넣으면 이 기기에 저장돼요.', () => cmd(c)); return; }
   try {
     const r = await fetch(API + '/mac/command', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
       body: JSON.stringify({ cmd: c, command: c })
     });
-    if (r.status === 404){ toast('아직 준비 중이에요'); return; }
-    if (r.status === 401){ toast('비밀번호가 맞지 않아요'); return; }
-    if (r.status === 429){ toast('지금은 잠깐 막혔어요. 조금 뒤에 다시'); return; }
+    if (r.status === 401){
+      cmdMsg('비밀번호가 맞지 않아요', true);
+      askPw('비밀번호가 맞지 않아요', '다시 넣으면 방금 누른 걸 바로 보내 드릴게요.', () => cmd(c));
+      return;
+    }
+    if (r.status === 429){ cmdMsg('지금은 잠깐 막혔어요. 조금 뒤 다시', true); toast('지금은 잠깐 막혔어요. 조금 뒤 다시'); return; }
+    if (r.status === 503){
+      const d = await r.json().catch(() => ({}));
+      cmdMsg(d.message || d.error || '맥에 명령을 남길 수 없어요(GitHub 토큰 미설정).', true);
+      toast('맥에 명령을 남기지 못했어요');
+      return;
+    }
     if (!r.ok) throw new Error('HTTP ' + r.status);
+    cmdMsg('"' + c + '" 보냈어요. 맥이 확인하면 적용돼요.');
     toast('"' + c + '" 보냈어요');
     setTimeout(() => load(false), 1600);
-  } catch (e) { toast('보내지 못했어요. 잠시 뒤 다시'); }
+  } catch (e) {
+    cmdMsg('보내지 못했어요. 잠시 뒤 다시', true);
+    toast('보내지 못했어요. 잠시 뒤 다시');
+  }
 }
 document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
   const c = b.dataset.cmd;
