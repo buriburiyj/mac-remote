@@ -665,7 +665,8 @@ function makeTaskCard(t){
     '<div class="step"><span class="s1"></span><span class="dsep">·</span><span class="s2">00:00</span></div>' +
     '<div class="q" hidden></div>' +
     '<div class="hr"></div>' +
-    '<div class="hint">' + ICON_BUBBLE + '<span>그동안 다른 얘기 하셔도 돼요</span></div>';  c.querySelector('.tn').textContent = t.text;
+    '<div class="hint">' + ICON_BUBBLE + '<span>그동안 다른 얘기 하셔도 돼요</span></div>';
+  c.querySelector('.tn').textContent = t.text;
   c.addEventListener('click', () => openTaskSheet(t));
   c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openTaskSheet(t); } });
   list.appendChild(c);
