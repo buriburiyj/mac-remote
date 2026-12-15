@@ -569,8 +569,10 @@ function askPw(title, desc, retry){
   inp.type = 'password'; inp.placeholder = '비밀번호 입력'; inp.autocomplete = 'current-password';
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:10px;align-items:center';
+  inp.style.flex = '1 1 auto'; inp.style.minWidth = '0';
   const ok = document.createElement('button');
   ok.className = 'btn small'; ok.textContent = '저장';
+  ok.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding:0 18px;margin:0';
   const msg = document.createElement('div'); msg.className = 'msg err';
   const done = async () => {
     const pw = inp.value.trim();
