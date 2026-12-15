@@ -14,21 +14,23 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 button{font-family:inherit;cursor:pointer}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.08)}
-header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 4px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;min-height:calc(env(safe-area-inset-top) + 48px)}
 header>*{pointer-events:auto}
 .round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text)}
-.pill{height:44px;padding:0 16px;border-radius:22px;color:var(--text);font-size:16px;font-weight:600}
-#who{display:flex;flex-direction:column;align-items:center}
-#avatar{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4);border:0;padding:0}
+.pill{height:44px;padding:0 15px;border-radius:22px;color:var(--text);font-size:15px;font-weight:600;white-space:nowrap}
+#topfade{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 178px);z-index:8;pointer-events:none;background:linear-gradient(to bottom,var(--bg) 0%,var(--bg) 70%,rgba(15,16,19,.92) 84%,rgba(15,16,19,0) 100%)}
+#who{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+#avatar{width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);border:0;padding:0;overflow:hidden}
 #avatar svg{width:54px;height:54px}
+#avatar svg.desksvg{width:58px;height:58px}
 .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .think #avatar svg{animation:bob .9s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px)}}
-#tag{margin-top:-8px;padding:4px 12px 5px;border-radius:14px;text-align:center;font-size:15px;font-weight:700;line-height:1.25}
-#tag small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
-#tag small:empty{display:none}
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 120px) 14px 16px}
+.working #avatar svg{animation:bob 3.4s ease-in-out infinite}
+#tag{margin-top:-10px;padding:5px 15px 6px;border-radius:16px;text-align:center;font-size:15.5px;font-weight:700;line-height:1.2;min-width:64px;position:relative;z-index:1}
+#st{margin-top:6px;font-size:11.5px;font-weight:600;line-height:1.2;color:#9b9ca6;letter-spacing:.01em}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 168px) 14px 16px;scroll-padding-top:calc(env(safe-area-inset-top) + 158px)}
 .day{text-align:center;color:var(--sub);font-size:13px;margin:8px 0 14px}
 .empty{text-align:center;margin-top:22vh;color:var(--sub);font-size:15px}
 .empty b{display:block;color:var(--text);font-size:20px;margin-bottom:8px}
@@ -91,41 +93,92 @@ body.dr #drawer{transform:none}
 .info{color:var(--sub);font-size:12px;margin-top:14px;text-align:center}
 .save{width:100%;height:50px;border-radius:25px;border:0;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:700;margin-top:18px}
 /* ── 맥 작업 카드 ───────────────────────────────────────────── */
-.task{width:min(90%,352px);background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:20px;margin:8px 0;padding:13px 14px 12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
-.task .th{display:flex;align-items:flex-start;gap:8px}
-.task .tn{flex:1;font-size:16px;font-weight:700;line-height:1.35;word-break:break-word}
+.task{width:min(100%,352px);background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:22px;margin:10px 0;padding:12px 14px 0;box-shadow:0 8px 22px rgba(0,0,0,.26);transition:transform .12s ease,background .15s}
+.task:active{transform:scale(.985)}
 .task [hidden]{display:none!important}
-.task .bd{font-size:11px;font-weight:700;border-radius:9px;padding:3px 8px;flex:none;margin-top:2px;white-space:nowrap}
-.task .bd.run{color:var(--on-accent);background:var(--accent)}
-.task .bd.wait{color:#2a2000;background:#FFD21F}
-.task .bd.ok{color:#04220f;background:#2DCB8B}
-.task .bd.bad{color:#2b0d0d;background:#ff8f8a}
-.task .bd.off{color:#c9cad0;background:rgba(255,255,255,.1)}
-.task .st{margin-top:7px;font-size:14px;color:var(--sub);line-height:1.45;word-break:break-word}
-.task .st b{color:var(--text);font-weight:600}
-.task .steps{margin-top:5px;font-size:13px;color:var(--sub);line-height:1.5}
-.task .steps div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.task .q{margin-top:9px;font-size:14px;line-height:1.45;color:#ffe9a8;background:rgba(255,210,31,.1);border-radius:12px;padding:9px 11px;word-break:break-word}
-.task .ans{display:flex;gap:8px;margin-top:9px}
-.task .ans button{flex:1;height:42px;border-radius:14px;border:0;font-size:15px;font-weight:700}
-.task .ans .yes{background:var(--accent);color:var(--on-accent)}
-.task .ans .no{background:#3a3b40;color:var(--text)}
-.task .res{margin-top:8px;font-size:14px;line-height:1.5;color:#e9e9ec;white-space:pre-wrap;word-break:break-word}
-.task .foot{display:flex;align-items:center;gap:8px;margin-top:10px}
-.task .clk{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.task .stop{margin-left:auto;height:34px;padding:0 13px;border-radius:12px;border:0;background:#E4483F;color:#fff;font-size:14px;font-weight:700;flex:none}
-.task .stop:disabled{opacity:.5}
-.task .hint{font-size:12px;color:var(--sub);margin-top:6px}
+.task .th{display:flex;align-items:center;gap:10px;min-height:34px}
+.task .ic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--accent)}
+.task .tn{flex:1;min-width:0;font-size:15.5px;font-weight:650;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .chev{flex:none;display:flex;align-items:center;color:#63646c}
+.task .step{display:flex;align-items:center;gap:5px;margin:1px 0 0 44px;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--accent)}
+.task .step .s1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task .step .dsep{flex:none;opacity:.55}
+.task .step .s2{flex:none;font-variant-numeric:tabular-nums;opacity:.85}
+.task .q{margin:9px 0 0 44px;font-size:12.5px;line-height:1.4;color:#e9ca6d;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.task .hr{height:1px;background:rgba(255,255,255,.075);margin:11px -14px 0}
+.task .hint{display:flex;align-items:center;gap:6px;padding:9px 0 10px;font-size:12.5px;color:var(--sub);line-height:1.3}
+.task .hint svg{flex:none;opacity:.8}
+.task.wait .step,.task.wait .ic{color:#FFD21F}
+.task.ok .step,.task.ok .ic{color:#2DCB8B}
+.task.bad .step,.task.bad .ic{color:#FF7A72}
+.task.off .step,.task.off .ic{color:#b9bac1}
+/* ── 작업 상세 시트(카드를 누르면 아래에서 올라옴) ────────────── */
+.tsheet{position:fixed;left:0;right:0;bottom:0;z-index:23;background:#2f3038;border-radius:28px 28px 0 0;padding:6px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(103%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -14px 44px rgba(0,0,0,.5)}
+.tsheet [hidden]{display:none!important}
+.tsheet.open{transform:none}
+.tsheet .handle{width:56px;height:5px;border-radius:3px;background:#6a6b78;margin:4px auto 6px}
+.ts-bar{display:flex;align-items:center;gap:2px;height:46px;position:relative}
+.ts-bar .back{display:flex;align-items:center;gap:3px;height:44px;padding:0 10px 0 2px;border:0;background:none;color:var(--text);font-size:15px;font-weight:600}
+.ts-bar .tt{flex:1;min-width:0;text-align:center;font-size:15.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.ts-bar .more{width:44px;height:44px;flex:none;border:0;background:none;color:var(--text);display:grid;place-items:center;border-radius:50%;font-size:19px;font-weight:700;letter-spacing:1px;line-height:0;padding-bottom:6px}
+.ts-sub{display:flex;align-items:center;justify-content:center;gap:6px;margin:-2px 0 15px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.ts-sub .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.ts-sub.run .dot{animation:pulse 1.5s infinite}
+.ts-sub.wait{color:#FFD21F}.ts-sub.wait .dot{background:#FFD21F}
+.ts-sub.ok{color:#2DCB8B}.ts-sub.ok .dot{background:#2DCB8B}
+.ts-sub.bad{color:#FF7A72}.ts-sub.bad .dot{background:#FF7A72}
+.ts-sub.off .dot{background:#b9bac1}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.78)}}
+.now{background:#393a44;border-radius:18px;padding:13px 15px 15px}
+.now .h{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#a9aab4}
+.now .h .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.now.run .h .dot{animation:pulse 1.5s infinite}
+.now.wait .h .dot{background:#FFD21F;animation:pulse 1.5s infinite}
+.now.ok .h .dot{background:#2DCB8B}
+.now.bad .h .dot{background:#FF7A72}
+.now.off .h .dot{background:#b9bac1}
+.now .t{margin:8px 0 5px;font-size:16px;font-weight:700;line-height:1.32;letter-spacing:-.01em;word-break:break-word}
+.now .d{font-size:13px;line-height:1.45;color:#a9aab4;word-break:break-word}
+.proc{display:flex;align-items:center;gap:8px;width:100%;height:50px;margin-top:12px;padding:0 2px;border:0;background:none;color:var(--text);font-size:14.5px;font-weight:600;text-align:left}
+.proc .n{margin-left:auto;color:var(--sub);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+.proc svg{flex:none;color:#8e8f99;transition:transform .22s}
+.proc.open svg{transform:rotate(180deg)}
+.tl{padding:2px 0 0 2px;margin:0 0 4px}
+.tl .row{display:flex;gap:11px;position:relative}
+.tl .rail{width:12px;flex:none;display:flex;justify-content:center;position:relative;padding-top:4px}
+.tl .rail i{width:8px;height:8px;border-radius:50%;background:#5b5d68;z-index:1}
+.tl .row:not(:last-child) .rail:before{content:'';position:absolute;top:12px;bottom:-4px;width:2px;background:#464853}
+.tl .row .lbl{flex:1;min-width:0;font-size:14px;line-height:1.35;color:#c3c4cd;padding-bottom:15px;word-break:break-word}
+.tl .row:last-child .lbl{padding-bottom:2px}
+.tl .row .tm{flex:none;font-size:12px;color:#7d7f8a;font-variant-numeric:tabular-nums;padding-top:2px;padding-bottom:15px}
+.tl .row.cur .rail i{background:var(--accent);animation:pulse 1.5s infinite}
+.tl .row.cur .lbl{color:var(--accent);font-weight:700}
+.tl .row.ok .rail i{background:#2DCB8B}.tl .row.ok .lbl{color:#2DCB8B;font-weight:700}
+.tl .row.bad .rail i{background:#FF7A72}.tl .row.bad .lbl{color:#FF7A72;font-weight:700}
+.ask{margin:12px 0 0;background:rgba(255,210,31,.09);border:1px solid rgba(255,210,31,.16);border-radius:16px;padding:12px 13px}
+.ask .q{font-size:13.5px;line-height:1.45;color:#f0d986;word-break:break-word}
+.ans{display:flex;gap:8px;margin-top:11px}
+.ans button{flex:1;height:46px;border-radius:14px;border:0;font-size:15px;font-weight:700}
+.ans .yes{background:var(--accent);color:var(--on-accent)}
+.ans .no{background:#4a4b56;color:var(--text)}
+.ts-stop{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:50px;margin:14px 0 0;border-radius:16px;border:0;background:#E4483F;color:#fff;font-size:16px;font-weight:700}
+.ts-stop:disabled{opacity:.45}
+.ts-close{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:14px 0 0;border-radius:16px;border:0;background:#3d3e48;color:var(--text);font-size:16px;font-weight:700}
+.ts-menu{position:absolute;right:10px;top:52px;z-index:2;min-width:150px;background:#42434e;border-radius:14px;padding:6px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.ts-menu button{display:block;width:100%;height:44px;border:0;background:none;color:var(--text);font-size:15px;text-align:left;padding:0 12px;border-radius:10px}
+.ts-menu button.danger{color:#FF7A72}
 #toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.show{opacity:1}
 </style>
 </head>
 <body>
+<div id="topfade"></div>
 <header>
   <button class="round glass" id="menu" aria-label="메뉴"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
   <div id="who">
     <button id="avatar" aria-label="모습 꾸미기"></button>
-    <div id="tag" class="glass"><span id="nm">코어</span><small id="st"></small></div>
+    <div id="tag" class="glass"><span id="nm">코어</span></div>
+    <div id="st">대기 중</div>
   </div>
   <button class="pill glass" id="newc">새 대화</button>
 </header>
@@ -181,6 +234,32 @@ body.dr #drawer{transform:none}
   <input id="fPw" type="password" autocomplete="current-password">
   <button class="save" id="setSave">저장</button>
   <div class="info" id="info"></div>
+</div>
+<div class="tsheet" id="taskSheet" aria-hidden="true">
+  <div class="handle"></div>
+  <div class="ts-bar">
+    <button class="back" id="tsBack" aria-label="뒤로"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>뒤로</button>
+    <span class="tt" id="tsTitle"></span>
+    <button class="more" id="tsMore" aria-label="더보기">···</button>
+  </div>
+  <div class="ts-sub run" id="tsSub"><i class="dot"></i><span id="tsState">작업 중</span><span>·</span><span id="tsClk">0:10</span></div>
+  <div class="now" id="tsNow">
+    <div class="h"><i class="dot"></i><span>지금 하는 일</span></div>
+    <div class="t" id="tsNowT"></div>
+    <div class="d" id="tsNowD"></div>
+  </div>
+  <button class="proc open" id="tsProc" aria-expanded="true"><span>과정 보기</span><span class="n" id="tsProcN"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="tl" id="tsTl"></div>
+  <div class="ask" id="tsAsk" hidden>
+    <div class="q" id="tsQ"></div>
+    <div class="ans"><button class="yes" id="tsYes">허락</button><button class="no" id="tsNo">거절</button></div>
+  </div>
+  <button class="ts-stop" id="tsStop"><span>■</span> 정지</button>
+  <button class="ts-close" id="tsClose" hidden>닫기</button>
+  <div class="ts-menu" id="tsMenu" hidden>
+    <button data-a="stop" class="danger">이 작업 정지</button>
+    <button data-a="close">닫기</button>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -353,7 +432,7 @@ function curShape(){ return cfg.shape == null ? autoShape(cfg.name) : cfg.shape;
 // 눈: 사진 실측 비율 — 좌우 중심 간격 15.5, 세로 타원 8x15
 const EYE = {g:15.2, rx:4.5, ry:8.0};
 
-function charSVG(si, color, eyesCls, matIndex){
+function charParts(si, color, matIndex){
   const s = SHAPES[si] || SHAPES[0], id = 'g' + (++gid);
   const P = (MATS[matIndex|0] || MATS[0]).paint(id, color);
   const D = s.d, sw = s.w, hx = s.hl[0], hy = s.hl[1], ex = s.e[0], ey = s.e[1], gp = EYE.g;
@@ -368,20 +447,45 @@ function charSVG(si, color, eyesCls, matIndex){
     '<path d="' + D + '" fill="none" stroke="#000000" stroke-width="4" stroke-linejoin="round" opacity=".10"/>' +
     '<ellipse cx="' + hx + '" cy="' + hy + '" rx="16" ry="10" fill="url(#' + id + 'hl)" transform="rotate(-22 ' + hx + ' ' + hy + ')"/>' +
     over + gloss;
-  return '<svg viewBox="0 0 100 100"><defs>' + P.defs + (P.over ? P.over.defs : '') +
+  const defs = P.defs + (P.over ? P.over.defs : '') +
       rgDef(id + 'sh', 54, 96, 52, [[0, '#000000', .07], [.55, '#000000', .02], [1, '#000000', 0]]) +
       rgDef(id + 'hl', hx, hy, 17, [[0, '#ffffff', .34], [.55, '#ffffff', .12], [1, '#ffffff', 0]]) +
-      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath></defs>' +
-    (P.back || '') + fuzz +
+      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath>';
+  const art = (P.back || '') + fuzz +
     (P.op ? '<g opacity="' + P.op + '">' + body + '</g>' : body) +
-    '<g clip-path="url(#' + clip + ')">' + inside + '</g>' +
-    '<g class="' + (eyesCls || '') + '">' +
+    '<g clip-path="url(#' + clip + ')">' + inside + '</g>';
+  const eyes =
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex - gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
-      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
+      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>';
+  return {defs: defs, art: art, eyes: eyes};
+}
+function charSVG(si, color, eyesCls, matIndex){
+  const p = charParts(si, color, matIndex);
+  return '<svg viewBox="0 0 100 100"><defs>' + p.defs + '</defs>' + p.art +
+    '<g class="' + (eyesCls || '') + '">' + p.eyes + '</g></svg>';
+}
+/* 작업 중 모습: 노트북 덮개를 앞에 두고 화면을 보는 캐릭터(손·팔·다리 없이 몸만 그린다) */
+function deskSVG(si, color, matIndex){
+  const p = charParts(si, color, matIndex), k = 'd' + (++gid);
+  const glow = rgDef(k + 'g', 50, 50, 40, [[0, mix(color, '#ffffff', .62), .5], [.5, mix(color, '#ffffff', .4), .2], [1, color, 0]]);
+  const lid = lgDef(k + 'l', 0, 50, 0, 90, [[0, mix('#2c2e37', color, .18)], [.28, '#23242b'], [1, '#181920']]);
+  const shade = rgDef(k + 's', 50, 88, 38, [[0, '#000000', .32], [1, '#000000', 0]]);
+  return '<svg viewBox="0 0 100 100" class="desksvg desk"><defs>' + p.defs + glow + lid + shade + '</defs>' +
+    '<ellipse cx="50" cy="48" rx="39" ry="26" fill="url(#' + k + 'g)"/>' +
+    '<g transform="translate(50 34) scale(.74) translate(-50 -50)">' + p.art + '<g class="eyes">' + p.eyes + '</g></g>' +
+    '<ellipse cx="50" cy="87" rx="36" ry="7" fill="url(#' + k + 's)"/>' +
+    '<g transform="rotate(-2 50 70)">' +
+      '<rect x="18" y="51.5" width="64" height="33" rx="5.5" fill="url(#' + k + 'l)" stroke="#3d3f4a" stroke-width="1.6"/>' +
+      '<path d="M23 52.4h54" stroke="' + color + '" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>' +
+      '<rect x="44.5" y="50.8" width="11" height="2.4" rx="1.2" fill="#121318"/>' +
+      '<circle cx="50" cy="70" r="5" fill="' + color + '" opacity=".92"/>' +
+      '<circle cx="50" cy="70" r="5" fill="none" stroke="#ffffff" stroke-width=".7" opacity=".35"/>' +
+      '<path d="M15.5 84.5h69l-3 5.2H18.5z" fill="#2a2c35"/>' +
+      '<path d="M15.5 84.5h69" stroke="#4a4c58" stroke-width="1.2" stroke-linecap="round"/>' +
     '</g></svg>';
 }
 
@@ -391,7 +495,7 @@ function applyTheme(){
   st.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
   $('nm').textContent = cfg.name;
   $('dname').textContent = cfg.name;
-  $('avatar').innerHTML = charSVG(curShape(), c, 'eyes', cfg.mat);
+  applyChar();
   document.title = cfg.name;
 }
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
@@ -421,9 +525,35 @@ function typing(){
   const d = document.createElement('div'); d.className = 'msg ai typing';
   d.innerHTML = '<i></i><i></i><i></i>'; list.appendChild(d); scrollEnd(); return d;
 }
+/* 캐릭터 상태: 대기 중 / 생각 중... / 작업 중(노트북 앞)
+   색은 앱 강조색을 그대로 쓰고, 법춤·오류 상태에서만 빨강으로 바뀐다. */
+let charSig = '';
+function charState(){
+  const active = TASKS.filter(t => !t.done);
+  const newest = TASKS[0];
+  const bad = active.some(t => t.state === '정지 요청' || t.state === '오류')
+    || (newest && newest.done && /^(오류|정지)$/.test(String(newest.state || ''))
+        && newest.doneAt && Date.now() - newest.doneAt < 60000);
+  if (active.length) return {mode: 'work', text: '작업 중', bad: bad};
+  if (pending > 0) return {mode: 'think', text: '생각 중...', bad: bad};
+  return {mode: 'idle', text: '대기 중', bad: bad};
+}
+function applyChar(){
+  const s = charState();
+  const sig = [s.mode, s.bad, cfg.color, cfg.mat, curShape(), cfg.name].join('|');
+  if (sig === charSig) return;
+  charSig = sig;
+  const c = s.bad ? '#E4483F' : cfg.color;
+  $('avatar').innerHTML = s.mode === 'work' ? deskSVG(curShape(), c, cfg.mat) : charSVG(curShape(), c, 'eyes', cfg.mat);
+  $('st').textContent = s.text;
+  document.body.classList.toggle('think', s.mode === 'think');
+  document.body.classList.toggle('working', s.mode === 'work');
+}
 function setThinking(){
-  $('st').textContent = pending ? '생각 중...' : '';
-  document.body.classList.toggle('think', pending > 0);
+  applyChar();
+  // 빨간(법춤·오류) 표시는 시간이 지나면 돌아온다
+  clearTimeout(setThinking.t);
+  setThinking.t = setTimeout(() => { charSig = ''; applyChar(); }, 61000);
 }
 
 /* ── 맥 작업 넘기기 + 작업 카드 ───────────────────────────────
@@ -445,7 +575,7 @@ let forcedAsk = false, askQueue = (new URLSearchParams(location.search).get('ask
 function storeTasks(){
   cfg.tasks = TASKS.slice(0, 12).map(t => ({ id: t.id, text: t.text, t0: t.t0, state: t.state, step: t.step,
     steps: (t.steps || []).slice(-6), result: t.result || '', done: !!t.done, woke: !!t.woke,
-    doneAt: t.doneAt || 0, shown: !!t.shown,
+    doneAt: t.doneAt || 0, shown: !!t.shown, startedAt: t.startedAt || 0,
     stopAt: t.stopAt || 0, apAt: t.apAt || '', ansAt: t.ansAt || '' }));
   saveCfg();
 }
@@ -479,23 +609,65 @@ function elapsed(t){
   return Math.floor(s / 3600) + '시간 ' + Math.floor((s % 3600) / 60) + '분';
 }
 
+const ICON_TASK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2.6"/><path d="M9.5 20h5"/></svg>';
+const ICON_CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5l7 7-7 7"/></svg>';
+const ICON_BUBBLE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c4.97 0 9 3.36 9 7.5S16.97 19 12 19c-1.1 0-2.2-.17-3.2-.5L4 20l1.3-3.6C3.85 15.1 3 13.4 3 11.5 3 7.36 7.03 4 12 4z"/></svg>';
+
+function taskKind(t){
+  if (t.question && !t.done) return 'wait';
+  if (t.state === '완료') return 'ok';
+  if (t.state === '오류') return 'bad';
+  if (t.state === '정지' || t.state === '정지 요청') return 'off';
+  return 'run';
+}
+// 카드의 한 줄과 시트의 '지금 하는 일'을 같은 상태에서 끌어내 쓴다
+function taskView(t){
+  const st = String(t.state || ''), kind = taskKind(t);
+  const last = (t.steps && t.steps.length) ? t.steps[t.steps.length - 1] : '';
+  if (kind === 'wait') return {kind: kind, label: '승인 대기', card: '승인을 기다려요', title: last || '확인을 기다려요',
+    desc: '허락을 기다리고 있어요. 아래에서 허락하거나 거절해 주세요.'};
+  if (st === '완료') return {kind: 'ok', label: '완료', card: '끝냈어요', title: last || '끝냈어요',
+    desc: t.result ? '결과는 대화에 정리해 뒀어요.' : '일을 끝냈어요.'};
+  if (st === '오류') return {kind: 'bad', label: '오류', card: '끝까지 하지 못했어요', title: last || '문제가 생겼어요',
+    desc: '맥이 일을 끝내지 못했어요. 다시 시키면 새로 시작해요.'};
+  if (st === '정지') return {kind: 'off', label: '정지', card: '멈췄어요', title: last || '멈췄어요',
+    desc: '멈췄어요. 다시 시키면 새로 시작해요.'};
+  if (st === '정지 요청') return {kind: 'off', label: '정지 중', card: '멈추는 중이에요', title: last || '멈추는 중이에요',
+    desc: '맥이 작업을 멈추는 중이에요. 잠깐만 기다려 주세요.'};
+  if (st === '깨우는 중') return {kind: 'run', label: '작업 중', card: '맥을 깨우는 중', title: '맥을 깨우고 있어요',
+    desc: '자고 있는 맥을 깨우고 있어요. 최대 10분 걸릴 수 있어요.'};
+  if (st === '넘기는 중') return {kind: 'run', label: '작업 중', card: '일을 맡기고 있어요', title: '맥에 일을 맡기고 있어요',
+    desc: '작업을 넘겼어요. 곧 시작해요.'};
+  return {kind: 'run', label: '작업 중', card: last || '일을 하고 있어요', title: last || '일을 하고 있어요',
+    desc: '맥이 이 단계를 하고 있어요. 끝나면 다음 단계로 넘어가요.'};
+}
+function elapsedShort(t){
+  const end = t.done && t.doneAt ? t.doneAt : Date.now();
+  const s = Math.max(0, Math.floor((end - t.t0) / 1000));
+  if (s < 3600) return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  return Math.floor(s / 3600) + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+}
+function hm(ts){
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (isNaN(d)) return '';
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
 function makeTaskCard(t){
   const e = $('empty'); if (e){ e.remove(); dayLine(); }
   const c = document.createElement('div');
   c.className = 'task';
+  c.setAttribute('role', 'button');
+  c.setAttribute('tabindex', '0');
   c.innerHTML =
-    '<div class="th"><div class="tn"></div><span class="bd run">진행 중</span></div>' +
-    '<div class="st"></div>' +
-    '<div class="steps"></div>' +
+    '<div class="th"><span class="ic">' + ICON_TASK + '</span><span class="tn"></span><span class="chev">' + ICON_CHEV + '</span></div>' +
+    '<div class="step"><span class="s1"></span><span class="dsep">·</span><span class="s2">00:00</span></div>' +
     '<div class="q" hidden></div>' +
-    '<div class="ans" hidden><button class="yes">허락</button><button class="no">거절</button></div>' +
-    '<div class="res" hidden></div>' +
-    '<div class="foot"><span class="clk">00:00</span><button class="stop">■ 정지</button></div>' +
-    '<div class="hint">그동안 다른 얘기 하셔도 돼요</div>';
-  c.querySelector('.tn').textContent = t.text;
-  c.querySelector('.stop').addEventListener('click', () => stopTask(t));
-  c.querySelector('.ans .yes').addEventListener('click', () => answerTask(t, '허락'));
-  c.querySelector('.ans .no').addEventListener('click', () => answerTask(t, '거절'));
+    '<div class="hr"></div>' +
+    '<div class="hint">' + ICON_BUBBLE + '<span>그동안 다른 얘기 하셔도 돼요</span></div>';  c.querySelector('.tn').textContent = t.text;
+  c.addEventListener('click', () => openTaskSheet(t));
+  c.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openTaskSheet(t); } });
   list.appendChild(c);
   t.el = c;
   drawTask(t);
@@ -505,38 +677,98 @@ function makeTaskCard(t){
 function drawTask(t){
   const c = t.el; if (!c) return;
   const q = s => c.querySelector(s);
-  let kind = 'run', badge = '진행 중';
-  if (t.question) { kind = 'wait'; badge = '승인 필요'; }
-  if (t.state === '완료') { kind = 'ok'; badge = '완료'; }
-  else if (t.state === '오류') { kind = 'bad'; badge = '오류'; }
-  else if (t.state === '정지') { kind = 'off'; badge = '정지'; }
-  else if (t.state === '정지 요청') { kind = 'off'; badge = '정지 중'; }
-  const bd = q('.bd'); bd.className = 'bd ' + kind; bd.textContent = badge;
-  let line = t.state || '넘기는 중';
-  if (t.state === '깨우는 중') line = '맥 깨우는 중..(최대 10분)';
-  else if (t.state === '오류') line = '작업을 끝까지 하지 못했어요';
-  else if (t.state === '정지') line = '멈췄어요';
-  else if (t.state === '완료' && !t.step) line = '끝났어요';
-  if (t.step) line += ' · ' + t.step + '단계';
-  if (t.steps && t.steps.length && !t.done) line += ' · ' + t.steps.length + '개 완료';
-  const st = q('.st'); st.textContent = '';
-  const b = document.createElement('b'); b.textContent = line; st.appendChild(b);
-  const sb = q('.steps'); sb.innerHTML = '';
-  (t.steps || []).slice(-2).forEach(s => {
-    const d = document.createElement('div'); d.textContent = '· ' + s; sb.appendChild(d);
-  });
+  const v = taskView(t);
+  c.className = 'task ' + v.kind;
+  q('.s1').textContent = (v.kind === 'run' ? '지금 ' : '') + v.card;
+  q('.s2').textContent = elapsed(t);
   const qEl = q('.q');
-  if (t.question){ qEl.hidden = false; qEl.textContent = t.question; } else qEl.hidden = true;
-  q('.ans').hidden = !(t.question && !t.done);
-  const rEl = q('.res');
-  if (t.result){ rEl.hidden = false; rEl.textContent = t.result; } else rEl.hidden = true;
-  q('.clk').textContent = elapsed(t);
-  const stop = q('.stop');
-  stop.hidden = !!t.done;
-  stop.disabled = !!t.done || !t.id || t.state === '정지 요청';
-  stop.textContent = t.state === '정지 요청' ? '정지하는 중..' : '■ 정지';
+  if (t.question && !t.done){ qEl.hidden = false; qEl.textContent = t.question; } else { qEl.hidden = true; qEl.textContent = ''; }
+  const hint = q('.hint span');
+  if (hint) hint.textContent = v.kind === 'run' ? '그동안 다른 얘기 하셔도 돼요'
+    : v.kind === 'wait' ? '눌러서 허락하거나 거절해요' : '눌러서 과정 보기';
+  if (sheetTask === t) drawSheet(t);
+  applyChar();
 }
 function drawAllTasks(){ TASKS.forEach(drawTask); }
+
+/* ── 작업 상세 시트 ──────────────────────────────────────────── */
+let sheetTask = null;
+const procOpen = {};   // 작업별로 과정 보기를 접었는지 기억
+function openTaskSheet(t){
+  sheetTask = t;
+  drawSheet(t);
+  $('taskSheet').classList.add('open');
+  $('taskSheet').setAttribute('aria-hidden', 'false');
+  $('sbg').classList.add('show');
+  $('taskSheet').scrollTop = 0;
+}
+function closeTaskSheet(){
+  $('taskSheet').classList.remove('open');
+  $('taskSheet').setAttribute('aria-hidden', 'true');
+  $('tsMenu').hidden = true;
+  $('sbg').classList.remove('show');
+  sheetTask = null;
+}
+function drawSheet(t){
+  if (!t) return;
+  const v = taskView(t), steps = t.steps || [];
+  $('tsTitle').textContent = t.text;
+  $('tsSub').className = 'ts-sub ' + v.kind;
+  $('tsState').textContent = v.label;
+  $('tsClk').textContent = elapsedShort(t);
+  $('tsNowT').textContent = v.title;
+  $('tsNowD').textContent = v.desc;
+  $('tsNow').className = 'now ' + v.kind;
+  $('tsProcN').textContent = Math.max(1, steps.length) + '단계 · ' + elapsedShort(t);
+  const key = t.id || 'draft';
+  const open = procOpen[key] !== false;
+  $('tsProc').classList.toggle('open', open);
+  $('tsProc').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('tsTl').hidden = !open;
+  // 세로 타임라인: 맡겼어요 → 시작했어요 → 단계들 → 지금 상태
+  const rows = [{t: '일을 맡겼어요', tm: hm(t.t0)}];
+  if (t.startedAt || steps.length) rows.push({t: '일을 시작했어요', tm: hm(t.startedAt)});
+  steps.forEach(s => rows.push({t: s, tm: ''}));
+  const endLbl = v.kind === 'ok' ? '끝냈어요' : v.kind === 'bad' ? '문제가 생겼어요' : v.kind === 'off' ? '멈췄어요' : '지금 상태';
+  rows.push({t: endLbl, tm: elapsedShort(t), cls: v.kind === 'ok' ? 'ok' : v.kind === 'bad' ? 'bad' : 'cur'});
+  const tl = $('tsTl'); tl.innerHTML = '';
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row ' + (r.cls || '');
+    const rail = document.createElement('div'); rail.className = 'rail'; rail.innerHTML = '<i></i>';
+    const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = r.t;
+    row.append(rail, lbl);
+    if (r.tm){ const tm = document.createElement('div'); tm.className = 'tm'; tm.textContent = r.tm; row.append(tm); }
+    tl.append(row);
+  });
+  const ask = $('tsAsk');
+  if (t.question && !t.done){ ask.hidden = false; $('tsQ').textContent = t.question; } else { ask.hidden = true; $('tsQ').textContent = ''; }
+  const stop = $('tsStop');
+  stop.hidden = !!t.done;
+  stop.disabled = !!t.done || !t.id || t.state === '정지 요청';
+  stop.textContent = t.state === '정지 요청' ? '■ 멈추는 중..' : '■ 정지';
+  $('tsClose').hidden = !t.done;
+}
+$('tsBack').addEventListener('click', closeTaskSheet);
+$('tsMore').addEventListener('click', ev => { ev.stopPropagation(); $('tsMenu').hidden = !$('tsMenu').hidden; });
+$('tsMenu').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  $('tsMenu').hidden = true;
+  if (b.dataset.a === 'stop' && sheetTask) stopTask(sheetTask);
+  else closeTaskSheet();
+});
+$('tsYes').addEventListener('click', () => { if (sheetTask) answerTask(sheetTask, '허락'); });
+$('tsNo').addEventListener('click', () => { if (sheetTask) answerTask(sheetTask, '거절'); });
+document.addEventListener('click', ev => {
+  if (!$('tsMenu').hidden && !ev.target.closest('#tsMenu') && !ev.target.closest('#tsMore')) $('tsMenu').hidden = true;
+}, true);
+$('tsStop').addEventListener('click', () => { if (sheetTask) stopTask(sheetTask); });
+$('tsClose').addEventListener('click', closeTaskSheet);
+$('tsProc').addEventListener('click', () => {
+  if (!sheetTask) return;
+  const key = sheetTask.id || 'draft';
+  procOpen[key] = procOpen[key] === false;
+  drawSheet(sheetTask);
+});
 
 async function wakeMac(t){
   t.woke = true; t.state = '깨우는 중'; drawTask(t); storeTasks();
@@ -549,7 +781,7 @@ async function wakeMac(t){
 
 async function runTask(text){
   const t = { id: '', text: text, t0: Date.now(), state: '넘기는 중', step: 0, steps: [], result: '', question: '',
-    done: false, woke: false, poll: null };
+    done: false, woke: false, startedAt: 0, poll: null };
   TASKS.unshift(t); storeTasks();
   makeTaskCard(t);
   // 1) 자고 있으면 먼저 깨운다
@@ -598,6 +830,7 @@ async function pollTask(t){
       const holdStop = t.stopAt && !/^(완료|오류|정지)$/.test(String(pr.state || ''))
         && !(freshAfterStop && Date.now() - t.stopAt > 60000);
       if (pr.state && !holdStop) t.state = String(pr.state);
+      if (!t.startedAt && t.state && !/^(넘겼어요|넘기는 중|깨우는 중)$/.test(String(t.state))) t.startedAt = Date.now();
       if (pr.step != null) t.step = Number(pr.step) || 0;
       if (Array.isArray(pr.steps)) t.steps = pr.steps.map(String);
       if (pr.result) t.result = String(pr.result);
@@ -651,9 +884,16 @@ async function stopTask(t){
 setInterval(() => {
   TASKS.forEach(t => {
     if (!t.el || t.done) return;
-    const c = t.el.querySelector('.clk');
+    const c = t.el.querySelector('.s2');
     if (c) c.textContent = elapsed(t);
+    if (sheetTask === t){
+      $('tsClk').textContent = elapsedShort(t);
+      $('tsProcN').textContent = Math.max(1, (t.steps || []).length) + '단계 · ' + elapsedShort(t);
+      const cur = $('tsTl').querySelector('.row.cur .tm');
+      if (cur) cur.textContent = elapsedShort(t);
+    }
   });
+  applyChar();
 }, 1000);
 
 async function handOff(text, alreadySaid){
@@ -667,7 +907,7 @@ function settleTasks(){
     if (now - (d.t0 || 0) > 6 * 3600 * 1000) return;
     const t = { id: d.id || '', text: d.text, t0: d.t0 || now, state: d.state || '넘겼어요', step: d.step || 0,
       steps: Array.isArray(d.steps) ? d.steps : [], result: d.result || '', question: '', done: !!d.done, woke: !!d.woke,
-      doneAt: d.doneAt || 0, shown: d.done === true ? true : !!d.shown,
+      doneAt: d.doneAt || 0, shown: d.done === true ? true : !!d.shown, startedAt: d.startedAt || 0,
       stopAt: d.stopAt || 0, apAt: d.apAt || '', ansAt: d.ansAt || '', poll: null };
     TASKS.push(t);
     makeTaskCard(t);
@@ -795,8 +1035,8 @@ $('menu').addEventListener('click', openDrawer);
 $('drawerbg').addEventListener('click', closeDrawer);
 
 /* 아래에서 올라오는 창 */
-function openSheet(id){ closeDrawer(); $(id).classList.add('open'); $('sbg').classList.add('show'); }
-function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $('sbg').classList.remove('show'); }
+function openSheet(id){ closeTaskSheet(); closeDrawer(); $(id).classList.add('open'); $('sbg').classList.add('show'); }
+function closeSheets(){ document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); closeTaskSheet(); $('sbg').classList.remove('show'); }
 $('sbg').addEventListener('click', closeSheets);
 
 /* 설정 */
