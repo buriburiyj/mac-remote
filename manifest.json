@@ -1,0 +1,19 @@
+{
+  "name": "코어",
+  "short_name": "코어",
+  "description": "맥에서 일하는 코어와 대화하고 작업을 시키는 화면",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/mac-remote/chat.html",
+  "scope": "/mac-remote/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0f1013",
+  "theme_color": "#0f1013",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
