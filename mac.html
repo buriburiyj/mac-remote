@@ -44,6 +44,7 @@ h2.h:first-child{margin-top:4px}
 .dot{width:12px;height:12px;border-radius:50%;background:#6b6c72;flex:none}
 .dot.awake{background:var(--ok);box-shadow:0 0 0 4px rgba(45,203,139,.18)}
 .dot.rest{background:#6b6c72}
+.dot.lost{background:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.18)}
 .dot.soon{background:#4a4b51}
 .sep{height:1px;background:var(--line);margin:6px 0 2px}
 .warn{display:flex;gap:10px;align-items:flex-start;background:rgba(255,110,110,.12);border:1px solid rgba(255,110,110,.35);color:var(--warn);border-radius:18px;padding:13px 15px;font-size:15px;line-height:1.4;margin:0 0 10px}
@@ -480,9 +481,12 @@ function render(){
   const card = el('div', 'card');
   const known = d.awake !== null;
   const awake = d.awake === true;
+  const stale = d.last && (Date.now() - d.last) > 15 * 60000;
+  const dot = stale ? 'lost' : (known ? (awake ? 'awake' : 'rest') : 'soon');
+  const label = stale ? '응답 없음' : (known ? (awake ? '깨어 있음' : '대기 중') : '상태 모름');
   const line = el('div', 'stline');
-  line.innerHTML = '<span class="dot ' + (known ? (awake ? 'awake' : 'rest') : 'soon') + '"></span>' +
-    '<span class="big">' + (known ? (awake ? '깨어 있음' : '대기 중') : '상태 모름') + '</span>' +
+  line.innerHTML = '<span class="dot ' + dot + '"></span>' +
+    '<span class="big">' + label + '</span>' +
     (d.last ? '<time>' + esc(mmss(d.last)) + '</time>' : '');
   card.appendChild(line);
   const rows = el('div', '');
@@ -504,12 +508,11 @@ function render(){
   card.appendChild(rows);
   statusBox.appendChild(card);
 
-  const stale = d.last && (Date.now() - d.last) > 15 * 60000;
   if (stale){
     warnBox.hidden = false;
     warnBox.innerHTML = '<span>⚠️</span><div><b>' + esc(mmss(d.last)) + ' 소식이 없어요.</b><br>맥이 잠들었거나 인터넷이 끊겼을 수 있어요.</div>';
   } else warnBox.hidden = true;
-  st.textContent = known ? (awake ? '깨어 있음' : '대기 중') : '';
+  st.textContent = stale || known ? label : '';
 }
 
 async function load(manual){
