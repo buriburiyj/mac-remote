@@ -117,6 +117,30 @@ h2.h:first-child{margin-top:4px}
 .sheet .kv span:last-child{text-align:right;word-break:break-all}
 .msg{font-size:14px;color:var(--sub);text-align:center;margin-top:10px;min-height:1.2em;line-height:1.4}
 .msg.err{color:var(--warn)}
+
+/* 기억 · 예약 */
+.seg{display:flex;gap:6px;margin:2px 0 4px;background:var(--card);border-radius:22px;padding:5px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:18px;background:none;color:var(--sub);font-size:15px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.addc{background:var(--card);border-radius:22px;padding:12px;margin:0 0 10px;display:flex;flex-direction:column;gap:9px}
+.addc input,.gin{width:100%;height:50px;border-radius:14px;border:0;background:rgba(255,255,255,.06);color:var(--text);font-size:16px;font-family:inherit;padding:0 14px;outline:0}
+.addc input::placeholder,.gin::placeholder{color:#6f7076}
+.addc .btn{min-height:48px;border-radius:14px;font-size:16px;margin:0}
+.mrow{display:flex;align-items:flex-start;gap:10px;background:var(--card);border-radius:20px;padding:13px 14px;margin:0 0 8px}
+.mrow .mtx{flex:1;min-width:0;font-size:16px;line-height:1.4;word-break:break-word;padding-top:3px}
+.mrow .mtx small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+.xbtn{flex:none;min-height:36px;border-radius:12px;border:1px solid rgba(255,110,110,.3);background:rgba(255,110,110,.1);color:var(--warn);font-size:13px;font-weight:700;padding:0 12px;font-family:inherit}
+.xbtn:active{background:rgba(255,110,110,.22)}
+.srow{background:var(--card);border-radius:22px;padding:14px 16px;margin:0 0 10px}
+.srow .sh{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:14px}
+.srow .sh b{color:var(--text);font-size:17px;font-weight:800;letter-spacing:-.01em}
+.srow .sh .idx{margin-left:auto;color:#6f7076;font-size:12px;font-weight:600}
+.tag{font-size:12px;font-weight:700;border-radius:10px;padding:4px 9px;background:rgba(255,255,255,.09);color:#c9cad0;flex:none}
+.tag.rep{color:var(--accent);background:rgba(255,255,255,.07)}
+.srow .stx{margin:9px 0 6px;font-size:16px;line-height:1.42;word-break:break-word}
+.srow .sn{color:var(--sub);font-size:13px}
+.srow .sf{display:flex;justify-content:flex-end;margin-top:11px}
+.srow .sf .xbtn{min-height:40px;border-radius:13px;font-size:14px;padding:0 16px}
 </style>
 </head>
 <body>
@@ -130,15 +154,44 @@ h2.h:first-child{margin-top:4px}
 </header>
 
 <main id="scroll">
-  <h2 class="h">오늘 쓴 만큼</h2>
-  <div id="usage"><div class="card"><div class="skel"></div></div></div>
-
-  <h2 class="h">설정</h2>
-  <div class="card list" id="settings">
-    <button class="item" id="iLook"><span class="ic" style="background:linear-gradient(140deg,#FF8A1F,#FF1E9A)">🎨</span><span class="it">모습 꾸미기</span><span class="chev">›</span></button>
-    <button class="item" id="iPw"><span class="ic" style="background:linear-gradient(140deg,#3B8BFF,#1ECFD6)">🔑</span><span class="it">비밀번호</span><span class="chev">›</span></button>
-    <button class="item" id="iInfo"><span class="ic" style="background:linear-gradient(140deg,#9B6BFF,#E2A8FF)">ℹ️</span><span class="it">앱 정보</span><span class="chev">›</span></button>
+  <div class="seg" id="tabs">
+    <button type="button" data-v="me" class="on">나</button>
+    <button type="button" data-v="mem">기억</button>
+    <button type="button" data-v="sch">예약</button>
   </div>
+
+  <section id="viewMe">
+    <h2 class="h">오늘 쓴 만큼</h2>
+    <div id="usage"><div class="card"><div class="skel"></div></div></div>
+
+    <h2 class="h">설정</h2>
+    <div class="card list" id="settings">
+      <button class="item" id="iLook"><span class="ic" style="background:linear-gradient(140deg,#FF8A1F,#FF1E9A)">🎨</span><span class="it">모습 꾸미기</span><span class="chev">›</span></button>
+      <button class="item" id="iPw"><span class="ic" style="background:linear-gradient(140deg,#3B8BFF,#1ECFD6)">🔑</span><span class="it">비밀번호</span><span class="chev">›</span></button>
+      <button class="item" id="iInfo"><span class="ic" style="background:linear-gradient(140deg,#9B6BFF,#E2A8FF)">ℹ️</span><span class="it">앱 정보</span><span class="chev">›</span></button>
+    </div>
+  </section>
+
+  <section id="viewMem" hidden>
+    <h2 class="h">기억 추가</h2>
+    <div class="addc">
+      <input id="memIn" type="text" autocomplete="off" enterkeyhint="done" placeholder="기억할 내용 (예: 나는 버섯 싫어해)">
+      <button class="btn primary" id="memAdd" type="button">기억 추가</button>
+    </div>
+    <h2 class="h" id="memHead">기억 목록</h2>
+    <div id="memList"><div class="card"><div class="skel"></div></div></div>
+  </section>
+
+  <section id="viewSch" hidden>
+    <h2 class="h">예약 추가</h2>
+    <div class="addc">
+      <input id="schIn" type="text" autocomplete="off" enterkeyhint="done" placeholder="매일 23시에 작업 폴더 정리해 줘">
+      <button class="btn primary" id="schAdd" type="button">예약 추가</button>
+    </div>
+    <h2 class="h" id="schHead">예약 목록</h2>
+    <div id="schList"><div class="card"><div class="skel"></div></div></div>
+    <p class="foot" id="schNow"></p>
+  </section>
 </main>
 
 <footer>
@@ -550,6 +603,8 @@ $('pwSave').addEventListener('click', async () => {
   const res = await testPw(pw);
   if (res === 'wrong'){ msg.className = 'msg err'; msg.textContent = '비밀번호가 맞지 않아요. 다시 확인해 주세요.'; return; }
   cfg.pw = pw; saveCfg(); applyTheme(); loadUsage(false); drawInfoRows();
+  if (view === 'mem') loadMemory();
+  else if (view === 'sch') loadSchedules();
   msg.className = 'msg'; msg.textContent = '저장했어요.';
   setTimeout(closeSheets, 700);
 });
@@ -566,8 +621,8 @@ function drawInfoRows(){
   const shapeName = SHAPES[curShape()] ? SHAPES[curShape()].n : '-';
   const matName = MATS[cfg.mat] ? MATS[cfg.mat].n : '-';
   $('infoRows').innerHTML =
-    '<div class="kv"><span>버전</span><span>1.0.0 (2026-12-14)</span></div>' +
-    '<div class="kv"><span>화면</span><span>채팅 · 자주 시키는 일 · 맥 · 나</span></div>' +
+    '<div class="kv"><span>버전</span><span>1.1.0 (2026-12-18)</span></div>' +
+    '<div class="kv"><span>화면</span><span>채팅 · 자주 시키는 일 · 맥 · 나(기억·예약)</span></div>' +
     '<div class="kv"><span>연결</span><span>core-chat Worker</span></div>' +
     '<div class="kv"><span>주소</span><span>' + esc('core-chat.buriburiyejun.workers.dev') + '</span></div>' +
     '<div class="kv"><span>비밀번호</span><span>' + (cfg.pw ? '저장됨' : '없음') + '</span></div>' +
@@ -587,7 +642,276 @@ $('infoCheck').addEventListener('click', async () => {
 drawInfoRows();
 loadUsage(false);
 
-$('refresh2').addEventListener('click', () => { toast('다시 확인하는 중'); loadUsage(true); });
+/* ── 기억 · 예약 화면 ─────────────────────────────────────────── */
+const ADMIN_CONV = 'me';
+let view = 'me';
+let memRows = [];
+let schRows = [];
+
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const REPEAT_KO = { once: '한 번', daily: '매일', weekdays: '평일' };
+function p2(n){ return String(n).padStart(2, '0'); }
+// Worker 가 주는 next_run(UTC ISO)을 기기 시간대와 상관없이 한국 시간으로 읽는다.
+function kst(iso){
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t + 9 * 3600 * 1000) : null;
+}
+function nextRunText(iso){
+  const d = kst(iso);
+  if (!d) return '';
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const diff = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) -
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000);
+  let day = p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+  if (diff === 0) day = '오늘';
+  else if (diff === 1) day = '내일';
+  else if (diff === 2) day = '모레';
+  return day + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' (' + DOW[d.getUTCDay()] + ')';
+}
+function createdText(iso){
+  const d = kst(iso);
+  return d ? p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + '에 기억함' : '';
+}
+function hhmm(s){
+  if (Number.isInteger(s.hour) && Number.isInteger(s.minute)) return p2(s.hour) + ':' + p2(s.minute);
+  const d = kst(s.next_run);
+  return d ? p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : '';
+}
+function repeatKo(r){ return REPEAT_KO[r] || '한 번'; }
+
+// 비밀번호가 없거나 틀렸을 때 목록 자리에 보여 주는 입력칸
+function gate(box, msg, onOk){
+  box.innerHTML = '';
+  const c = el('div', 'card');
+  const p = el('div', 'usub', '비밀번호를 넣으면 여기에서 볼 수 있어요.');
+  p.style.margin = '0 0 10px';
+  const inp = el('input', 'gin');
+  inp.type = 'password';
+  inp.autocomplete = 'current-password';
+  inp.placeholder = '비밀번호 입력';
+  const b = el('button', 'btn primary', '저장하고 불러오기');
+  b.type = 'button';
+  b.style.cssText = 'margin-top:10px;min-height:48px;font-size:16px';
+  const m = el('div', 'msg');
+  if (msg){ m.className = 'msg err'; m.textContent = msg; }
+  b.onclick = async () => {
+    const pw = inp.value.trim();
+    if (!pw){ m.className = 'msg err'; m.textContent = '비밀번호를 입력해 주세요.'; return; }
+    m.className = 'msg'; m.textContent = '확인하는 중…';
+    const res = await testPw(pw);
+    if (res === 'wrong'){ m.className = 'msg err'; m.textContent = '비밀번호가 맞지 않아요. 다시 확인해 주세요.'; return; }
+    cfg.pw = pw; saveCfg(); applyTheme(); drawInfoRows();
+    m.className = 'msg'; m.textContent = '저장했어요.';
+    onOk();
+  };
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); b.click(); } });
+  c.appendChild(p); c.appendChild(inp); c.appendChild(b); c.appendChild(m);
+  box.appendChild(c);
+}
+
+function noteCard(box, text, retry){
+  box.innerHTML = '';
+  const c = el('div', 'card');
+  const p = el('div', 'usub', esc(text));
+  p.style.margin = '0';
+  c.appendChild(p);
+  if (retry){
+    const b = el('button', 'btn', '다시 확인');
+    b.type = 'button';
+    b.style.cssText = 'margin-top:11px;min-height:46px;font-size:16px';
+    b.onclick = retry;
+    c.appendChild(b);
+  }
+  box.appendChild(c);
+}
+
+// /chat으로 기억·예약 명령을 보낸다(Worker가 AI 없이 바로 처리).
+async function chatCmd(message){
+  try {
+    const r = await fetch(API + '/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
+      body: JSON.stringify({ conversation_id: ADMIN_CONV, message: message, name: cfg.name })
+    });
+    if (r.status === 401) return { auth: true, error: '비밀번호가 맞지 않아요.' };
+    if (r.status === 429) return { error: '지금은 잠깐 막혔어요. 10분 뒤에 다시 해 주세요.' };
+    if (!r.ok) return { error: '연결이 안 돼요. (HTTP ' + r.status + ')' };
+    return await r.json();
+  } catch (e) {
+    return { error: '연결이 안 돼요. 잠시 뒤 다시 해 주세요.' };
+  }
+}
+
+/* 기억 */
+async function loadMemory(manual){
+  const box = $('memList');
+  if (!cfg.pw){ $('memHead').textContent = '기억 목록'; gate(box, '', () => loadMemory(true)); return; }
+  if (manual) box.innerHTML = '<div class="card"><div class="skel"></div></div>';
+  try {
+    const r = await fetch(API + '/memory', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (r.status === 401){ $('memHead').textContent = '기억 목록'; gate(box, '저장된 비밀번호가 맞지 않아요.', () => loadMemory(true)); return; }
+    if (r.status === 429){ noteCard(box, '비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 확인해 주세요.', () => loadMemory(true)); return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    memRows = Array.isArray(d.memories) ? d.memories : [];
+    renderMemory();
+  } catch (e) {
+    noteCard(box, '기억을 못 불러왔어요. 잠시 뒤 다시 확인해 주세요.', () => loadMemory(true));
+  }
+}
+function renderMemory(){
+  const box = $('memList');
+  box.innerHTML = '';
+  $('memHead').textContent = '기억 목록' + (memRows.length ? ' (' + memRows.length + ')' : '');
+  if (!memRows.length){
+    noteCard(box, '아직 기억하는 게 없어요. 위에 넣어 보세요.', null);
+    return;
+  }
+  memRows.forEach(m => {
+    const row = el('div', 'mrow');
+    const tx = el('div', 'mtx', esc(m.text) + (m.created ? '<small>' + esc(createdText(m.created)) + '</small>' : ''));
+    const del = el('button', 'xbtn', '지우기');
+    del.type = 'button';
+    del.onclick = () => removeMemory(m);
+    row.appendChild(tx); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+async function addMemory(){
+  const inp = $('memIn'), btn = $('memAdd');
+  if (!cfg.pw){ toast('비밀번호를 먼저 넣어 주세요'); gate($('memList'), '', () => loadMemory(true)); return; }
+  const text = inp.value.trim();
+  if (!text){ toast('기억할 내용을 적어 주세요'); inp.focus(); return; }
+  btn.disabled = true; btn.textContent = '저장하는 중…';
+  const d = await chatCmd('기억해: ' + text);
+  btn.disabled = false; btn.textContent = '기억 추가';
+  if (d.auth){ gate($('memList'), '저장된 비밀번호가 맞지 않아요.', () => loadMemory(true)); return; }
+  if (d.error){ toast(d.error); return; }
+  if (d.action === 'remember'){
+    inp.value = ''; inp.blur();
+    toast(d.reply || '기억했어');
+    loadMemory();
+  } else {
+    toast(d.reply || '기억하지 못했어요');
+  }
+}
+async function removeMemory(m){
+  if (!confirm('정말 지울까요?\n' + m.text)) return;
+  try {
+    const r = await fetch(API + '/memory?id=' + encodeURIComponent(m.id), {
+      method: 'DELETE', headers: { Authorization: 'Bearer ' + cfg.pw }
+    });
+    if (r.status === 401){ gate($('memList'), '저장된 비밀번호가 맞지 않아요.', () => loadMemory(true)); return; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok){ toast(d.error || '지우지 못했어요'); return; }
+    toast(d.deleted ? '지웠어요' : '이미 없어졌어요');
+    loadMemory();
+  } catch (e) {
+    toast('지우지 못했어요. 잠시 뒤 다시');
+  }
+}
+
+/* 예약 */
+async function loadSchedules(manual){
+  const box = $('schList');
+  if (!cfg.pw){
+    $('schHead').textContent = '예약 목록';
+    $('schNow').textContent = '';
+    gate(box, '', () => loadSchedules(true));
+    return;
+  }
+  if (manual) box.innerHTML = '<div class="card"><div class="skel"></div></div>';
+  try {
+    const r = await fetch(API + '/schedules', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (r.status === 401){ $('schHead').textContent = '예약 목록'; gate(box, '저장된 비밀번호가 맞지 않아요.', () => loadSchedules(true)); return; }
+    if (r.status === 429){ noteCard(box, '비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 확인해 주세요.', () => loadSchedules(true)); return; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    schRows = Array.isArray(d.schedules) ? d.schedules : [];
+    renderSchedules(d.now_kst);
+  } catch (e) {
+    noteCard(box, '예약을 못 불러왔어요. 잠시 뒤 다시 확인해 주세요.', () => loadSchedules(true));
+  }
+}
+function renderSchedules(nowKst){
+  const box = $('schList');
+  box.innerHTML = '';
+  $('schHead').textContent = '예약 목록' + (schRows.length ? ' (' + schRows.length + ')' : '');
+  $('schNow').textContent = nowKst ? '지금 한국 시간 ' + nowKst : '';
+  if (!schRows.length){
+    noteCard(box, '예약된 게 없어요. 위에 "매일 23시에 ~해 줘"처럼 넣어 보세요.', null);
+    return;
+  }
+  schRows.forEach((s, i) => {
+    const row = el('div', 'srow');
+    const nr = nextRunText(s.next_run);
+    row.innerHTML =
+      '<div class="sh"><span class="tag rep">' + esc(repeatKo(s.repeat)) + '</span><b>' + esc(hhmm(s)) + '</b>' +
+      '<span class="idx">' + (i + 1) + '번</span></div>' +
+      '<div class="stx">' + esc(s.text) + '</div>' +
+      (nr ? '<div class="sn">다음 실행 ' + esc(nr) + '</div>' : '') +
+      '<div class="sf"><button class="xbtn" type="button">취소</button></div>';
+    row.querySelector('.xbtn').onclick = () => cancelSchedule(s);
+    box.appendChild(row);
+  });
+}
+async function addSchedule(){
+  const inp = $('schIn'), btn = $('schAdd');
+  if (!cfg.pw){ toast('비밀번호를 먼저 넣어 주세요'); gate($('schList'), '', () => loadSchedules(true)); return; }
+  const text = inp.value.trim();
+  if (!text){ toast('예약할 일을 적어 주세요'); inp.focus(); return; }
+  btn.disabled = true; btn.textContent = '넣는 중…';
+  const d = await chatCmd(text);
+  btn.disabled = false; btn.textContent = '예약 추가';
+  if (d.auth){ gate($('schList'), '저장된 비밀번호가 맞지 않아요.', () => loadSchedules(true)); return; }
+  if (d.error){ toast(d.error); return; }
+  if (d.action === 'schedule'){
+    inp.value = ''; inp.blur();
+    toast(d.reply || '예약했어');
+    loadSchedules();
+  } else {
+    toast(d.reply || '예약으로 못 알아들었어요');
+  }
+}
+async function cancelSchedule(s){
+  if (!confirm('정말 지울까요?\n' + repeatKo(s.repeat) + ' ' + hhmm(s) + ' · ' + s.text)) return;
+  // Worker는 "예약 취소 N"의 N을 목록 번호로 읽으니, 누르기 직전 목록으로 번호를 다시 센다.
+  let list = schRows;
+  try {
+    const r = await fetch(API + '/schedules', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (r.ok){ const d = await r.json(); if (Array.isArray(d.schedules)) list = d.schedules; }
+  } catch (e) {}
+  const idx = list.findIndex(x => x.id === s.id);
+  if (idx < 0){ toast('이미 없어졌어요'); loadSchedules(); return; }
+  const d = await chatCmd('예약 취소 ' + (idx + 1));
+  if (d.auth){ gate($('schList'), '저장된 비밀번호가 맞지 않아요.', () => loadSchedules(true)); return; }
+  if (d.error){ toast(d.error); return; }
+  toast(d.reply || '취소했어요');
+  loadSchedules();
+}
+
+function setView(v){
+  view = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('viewMe').hidden = v !== 'me';
+  $('viewMem').hidden = v !== 'mem';
+  $('viewSch').hidden = v !== 'sch';
+  $('scroll').scrollTop = 0;
+  if (v === 'mem') loadMemory();
+  else if (v === 'sch') loadSchedules();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+$('memAdd').addEventListener('click', addMemory);
+$('schAdd').addEventListener('click', addSchedule);
+$('memIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addMemory(); } });
+$('schIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addSchedule(); } });
+
+$('refresh2').addEventListener('click', () => {
+  toast('다시 확인하는 중');
+  if (view === 'mem') loadMemory(true);
+  else if (view === 'sch') loadSchedules(true);
+  else loadUsage(true);
+});
 </script>
 </body>
 </html>
