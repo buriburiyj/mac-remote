@@ -1,0 +1,23 @@
+name: 새 할 일
+description: 밤 근무에게 맡길 일
+labels: [night-task]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇을
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: 어느 페이지
+      placeholder: "chat.html / mac.html / me.html / explore.html"
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 끝 기준
+    validations:
+      required: true

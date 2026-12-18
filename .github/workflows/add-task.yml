@@ -1,0 +1,43 @@
+name: Add night task
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: 목록에 넣을 이슈 번호 (비우면 아무것도 안 함)
+        required: false
+
+permissions:
+  issues: write
+
+concurrency:
+  group: night-list
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.login == 'buriburiyj' && contains(github.event.issue.labels.*.name, 'night-task'))
+    steps:
+      - name: 목록 맨 아래에 추가
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || inputs.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NUMBER" ]; then echo "이슈 번호가 없어 끝냅니다"; exit 0; fi
+          [[ "$NUMBER" =~ ^[0-9]+$ ]]
+          gh issue view "$NUMBER" -R "$REPO" --json title,author,labels > task.json
+          if ! jq -e '.author.login == "buriburiyj" and any(.labels[]; .name == "night-task")' task.json >/dev/null; then
+            echo "대상이 아닙니다"; exit 0
+          fi
+          gh issue view 1 -R "$REPO" --json body --jq '.body | gsub("\r"; "") | sub("\n+$"; "")' > body.md
+          if grep -qF "(#$NUMBER)" body.md; then echo "이미 목록에 있어요"; exit 0; fi
+          printf -- '- [ ] %s (#%s)\n' "$(jq -r .title task.json)" "$NUMBER" >> body.md
+          gh issue edit 1 -R "$REPO" --body-file body.md
+          gh issue comment "$NUMBER" -R "$REPO" --body "목록에 넣었어요"
