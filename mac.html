@@ -46,6 +46,8 @@ h2.h:first-child{margin-top:4px}
 .dot.rest{background:#6b6c72}
 .dot.lost{background:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.18)}
 .dot.soon{background:#4a4b51}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.btn.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .sep{height:1px;background:var(--line);margin:6px 0 2px}
 .warn{display:flex;gap:10px;align-items:flex-start;background:rgba(255,110,110,.12);border:1px solid rgba(255,110,110,.35);color:var(--warn);border-radius:18px;padding:13px 15px;font-size:15px;line-height:1.4;margin:0 0 10px}
 .soon{background:var(--card);border-radius:22px;padding:22px 18px;margin:0 0 10px;text-align:center}
@@ -149,6 +151,17 @@ h2.h:first-child{margin-top:4px}
   <div id="status"><div class="card"><div class="skel"></div></div></div>
   <div id="warn" class="warn" hidden></div>
   <div id="soon" class="soon" hidden></div>
+
+  <h2 class="h">자동 개발</h2>
+  <div class="card">
+    <div class="grid3">
+      <button class="btn" data-cmd="개발 켜" data-dev="켜짐">켜짐</button>
+      <button class="btn" data-cmd="개발 밤만" data-dev="밤만">밤만</button>
+      <button class="btn" data-cmd="개발 꺼" data-dev="꺼짐">꺼짐</button>
+    </div>
+    <div class="row"><span class="k">남은 할 일</span><span class="v" id="devTodo">–</span></div>
+    <div class="row"><span class="k">상태</span><span class="v" id="devWork">–</span></div>
+  </div>
 
   <h2 class="h">맥 다루기</h2>
   <div class="acts">
@@ -548,6 +561,7 @@ function render(){
 }
 
 async function load(manual){
+  loadDev();
   if (manual) soonBox.hidden = true;
   if (!cfg.pw){
     state = 'nopw'; st.textContent = '준비 중';
@@ -718,6 +732,20 @@ function receivedByBody(body, my){
   if (recent && recent !== my.baseRecent && recentHasCmd(recent, my.cmd)) return true;
   const last = bodyLine(body, '마지막\\s*확인');
   return !!(my.baseLast && last && last !== my.baseLast);
+}
+// 자동 개발 카드: 초인종이 이슈 #1 본문에 쓰는 "자동 개발: …" 한 줄을 읽는다.
+async function loadDev(){
+  let line = '', why = '명령 설정 필요';
+  if (ghReady()){
+    try {
+      line = bodyLine(await ghIssueBody(ghCfg()), '자동 개발');
+      why = '초인종 업데이트 필요';
+    } catch (e) { return; }
+  }
+  const m = line.match(/^(켜짐|밤만|꺼짐) · 남은 할 일 (\d+|\?)개 · (작업 중|쉬는 중)/);
+  document.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', !!m && b.dataset.dev === m[1]));
+  $('devTodo').textContent = m ? (m[2] === '?' ? '확인 못 함' : m[2] + '개') : '–';
+  $('devWork').textContent = m ? m[3] : why;
 }
 async function sendCommand(c){
   if (sending) return; // 보내는 중에는 같은 버튼을 다시 눌러도 무시
