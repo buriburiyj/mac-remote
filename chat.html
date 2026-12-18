@@ -34,6 +34,25 @@ header>*{pointer-events:auto}
 .working #avatar svg{animation:bob 3.4s ease-in-out infinite}
 #tag{margin-top:-10px;padding:5px 15px 6px;border-radius:16px;text-align:center;font-size:15.5px;font-weight:700;line-height:1.2;min-width:64px;position:relative;z-index:1}
 #st{margin-top:6px;font-size:11.5px;font-weight:600;line-height:1.2;color:#9b9ca6;letter-spacing:.01em}
+/* character states: eyes and body only, CSS animation */
+#st{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.think .look{transform:translateY(-6px)}
+.working .look{transform:translateY(3.5px)}
+.done #avatar svg{animation:hop .7s ease-out 1}
+@keyframes hop{35%{transform:translateY(-7px)}65%{transform:translateY(0)}82%{transform:translateY(-2px)}}
+.error #avatar svg{animation:shake .5s ease-in-out 3}
+@keyframes shake{25%{transform:translateX(-2.5px)}75%{transform:translateX(2.5px)}}
+#fx{position:absolute;left:calc(50% + 34px);top:2px;font-size:15px;font-weight:800;color:var(--sub);letter-spacing:1px;pointer-events:none;white-space:nowrap}
+#fx i{font-style:normal;display:inline-block}
+.think #fx{font-size:26px;line-height:18px}
+.think #fx i{animation:dot 1.2s infinite}
+.sleep #fx i{animation:zz 2.4s ease-in-out infinite}
+#fx i:nth-child(2){animation-delay:.2s}#fx i:nth-child(3){animation-delay:.4s}
+@keyframes zz{0%,100%{opacity:.25;transform:translateY(1px)}50%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#who,#who *{animation:none!important}}
+.convrow{display:flex;align-items:center;gap:2px}
+.convrow .item{flex:1;min-width:0}
+.cact{width:36px;height:40px;flex:none;border:0;background:none;color:var(--sub);font-size:15px;padding:0;border-radius:10px}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 168px) 14px 16px;scroll-padding-top:calc(env(safe-area-inset-top) + 158px)}
 .day{text-align:center;color:var(--sub);font-size:13px;margin:8px 0 14px}
 .empty{text-align:center;margin-top:22vh;color:var(--sub);font-size:15px}
@@ -188,6 +207,7 @@ body.dr #drawer{transform:none}
   <button class="round glass" id="menu" aria-label="메뉴"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
   <div id="who">
     <button id="avatar" aria-label="모습 꾸미기"></button>
+    <span id="fx" aria-hidden="true"></span>
     <div id="tag" class="glass"><span id="nm">코어</span></div>
     <div id="st">대기 중</div>
   </div>
@@ -477,12 +497,22 @@ function charParts(si, color, matIndex){
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex - gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
       '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>';
-  return {defs: defs, art: art, eyes: eyes};
+  return {defs: defs, art: art, eyes: eyes, ex: ex, ey: ey};
 }
-function charSVG(si, color, eyesCls, matIndex){
+// Expression eyes: happy (^^), round (startled), closed (asleep)
+function faceEyes(p, face){
+  const xs = [p.ex - EYE.g/2, p.ex + EYE.g/2], y = p.ey;
+  if (face === 'round') return xs.map(x => '<circle cx="' + x + '" cy="' + y + '" r="6.2" fill="#ffffff" stroke="#121214" stroke-width="2"/><circle cx="' + x + '" cy="' + y + '" r="2.4" fill="#121214"/>').join('');
+  if (face === 'happy' || face === 'closed'){
+    const d = face === 'happy' ? -6 : 4;
+    return xs.map(x => '<path d="M' + (x - 5) + ' ' + (y + 1) + 'q5 ' + d + ' 10 0" fill="none" stroke="#121214" stroke-width="3.2" stroke-linecap="round"/>').join('');
+  }
+  return p.eyes;
+}
+function charSVG(si, color, eyesCls, matIndex, face){
   const p = charParts(si, color, matIndex);
   return '<svg viewBox="0 0 100 100"><defs>' + p.defs + '</defs>' + p.art +
-    '<g class="' + (eyesCls || '') + '">' + p.eyes + '</g></svg>';
+    '<g class="look"><g class="' + (eyesCls || '') + '">' + faceEyes(p, face) + '</g></g></svg>';
 }
 /* 작업 중 모습: 노트북 덮개를 앞에 두고 화면을 보는 캐릭터(손·팔·다리 없이 몸만 그린다) */
 function deskSVG(si, color, matIndex){
@@ -492,7 +522,7 @@ function deskSVG(si, color, matIndex){
   const shade = rgDef(k + 's', 50, 88, 38, [[0, '#000000', .32], [1, '#000000', 0]]);
   return '<svg viewBox="0 0 100 100" class="desksvg desk"><defs>' + p.defs + glow + lid + shade + '</defs>' +
     '<ellipse cx="50" cy="48" rx="39" ry="26" fill="url(#' + k + 'g)"/>' +
-    '<g transform="translate(50 34) scale(.74) translate(-50 -50)">' + p.art + '<g class="eyes">' + p.eyes + '</g></g>' +
+    '<g transform="translate(50 34) scale(.74) translate(-50 -50)">' + p.art + '<g class="look"><g class="eyes">' + p.eyes + '</g></g></g>' +
     '<ellipse cx="50" cy="87" rx="36" ry="7" fill="url(#' + k + 's)"/>' +
     '<g transform="rotate(-2 50 70)">' +
       '<rect x="18" y="51.5" width="64" height="33" rx="5.5" fill="url(#' + k + 'l)" stroke="#3d3f4a" stroke-width="1.6"/>' +
@@ -535,35 +565,59 @@ function add(role, text, cls){
   const d = document.createElement('div');
   d.className = 'msg ' + (role==='user' ? 'me' : 'ai') + (cls ? ' '+cls : '');
   d.textContent = text;
+  if (cls === 'err') chatErrAt = Date.now();
   list.appendChild(d); scrollEnd(); return d;
 }
 function typing(){
   const d = document.createElement('div'); d.className = 'msg ai typing';
   d.innerHTML = '<i></i><i></i><i></i>'; list.appendChild(d); scrollEnd(); return d;
 }
-/* 캐릭터 상태: 대기 중 / 생각 중... / 작업 중(노트북 앞)
+/* 캐릭터 상태: 대기 중 / 생각 중... / 작업 중(노트북 앞) / 완료 / 오류 / 맥 자는 중
    색은 앱 강조색을 그대로 쓰고, 법춤·오류 상태에서만 빨강으로 바뀐다. */
-let charSig = '';
+let charSig = '', chatErrAt = 0, macAsleep = false, macBlocked = false;
 function charState(){
   const active = TASKS.filter(t => !t.done);
   const newest = TASKS[0];
+  const fresh = (ms, within) => ms && Date.now() - ms < within;
+  const last = newest && newest.done ? String(newest.state || '') : '';
   const bad = active.some(t => t.state === '정지 요청' || t.state === '오류')
-    || (newest && newest.done && /^(오류|정지)$/.test(String(newest.state || ''))
-        && newest.doneAt && Date.now() - newest.doneAt < 60000);
-  if (active.length) return {mode: 'work', text: '작업 중', bad: bad};
+    || (/^(오류|정지)$/.test(last) && fresh(newest.doneAt, 60000));
+  if (active.length) return {mode: 'work', text: active[0].text, bad: bad};
   if (pending > 0) return {mode: 'think', text: '생각 중...', bad: bad};
+  if (fresh(chatErrAt, 8000) || (last === '오류' && fresh(newest.doneAt, 60000))) return {mode: 'error', text: '오류', bad: true};
+  if (last === '완료' && fresh(newest.doneAt, 6000)) return {mode: 'done', text: '완료', bad: bad};
+  if (macAsleep) return {mode: 'sleep', text: '맥 자는 중', bad: bad};
   return {mode: 'idle', text: '대기 중', bad: bad};
 }
+const FACE = {done: 'happy', error: 'round', sleep: 'closed'};
+const FX = {think: '<i>·</i><i>·</i><i>·</i>', sleep: '<i>z</i><i>z</i><i>z</i>'};
 function applyChar(){
   const s = charState();
-  const sig = [s.mode, s.bad, cfg.color, cfg.mat, curShape(), cfg.name].join('|');
+  const sig = [s.mode, s.text, s.bad, cfg.color, cfg.mat, curShape(), cfg.name].join('|');
   if (sig === charSig) return;
   charSig = sig;
   const c = s.bad ? '#E4483F' : cfg.color;
-  $('avatar').innerHTML = s.mode === 'work' ? deskSVG(curShape(), c, cfg.mat) : charSVG(curShape(), c, 'eyes', cfg.mat);
+  const face = FACE[s.mode];
+  $('avatar').innerHTML = s.mode === 'work' ? deskSVG(curShape(), c, cfg.mat) : charSVG(curShape(), c, face ? '' : 'eyes', cfg.mat, face);
   $('st').textContent = s.text;
-  document.body.classList.toggle('think', s.mode === 'think');
-  document.body.classList.toggle('working', s.mode === 'work');
+  $('fx').innerHTML = FX[s.mode] || '';
+  const cl = document.body.classList;
+  cl.toggle('think', s.mode === 'think');
+  cl.toggle('working', s.mode === 'work');
+  cl.toggle('done', s.mode === 'done');
+  cl.toggle('error', s.mode === 'error');
+  cl.toggle('sleep', s.mode === 'sleep');
+}
+// 맥이 자는지 1분마다 확인한다. 비밀번호가 틀리면 잠금을 피하려고 멈춘다.
+async function checkMac(){
+  if (!cfg.pw || macBlocked || document.hidden) return;
+  try {
+    const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+    if (r.status === 401 || r.status === 429){ macBlocked = true; return; }
+    if (!r.ok) return;
+    macAsleep = macAwake(await r.json()) === false;
+    applyChar();
+  } catch (e) {}
 }
 function setThinking(){
   applyChar();
@@ -613,6 +667,14 @@ function parseProg(p){
   if (j < 0) return null;
   try { return JSON.parse(s.slice(j)); } catch (e) { return null; }
 }
+// Final result comment: "[완료|오류|거절] {id} {text}"
+function parseFinal(d, id){
+  for (const p of [d.final, d.progress, d.approval]){
+    const m = p && p.body && /^\[(완료|오류|거절)\]\s*(\S+)\s*([\s\S]*)$/.exec(String(p.body));
+    if (m && m[2] === String(id)) return {state: m[1], result: m[3].trim()};
+  }
+  return null;
+}
 function parseApproval(p){
   if (!p || !p.body) return '';
   const m = /^\[승인요청\]\s*\S+\s*([\s\S]*)$/.exec(String(p.body));
@@ -633,7 +695,7 @@ function taskKind(t){
   if (t.question && !t.done) return 'wait';
   if (t.state === '완료') return 'ok';
   if (t.state === '오류') return 'bad';
-  if (t.state === '정지' || t.state === '정지 요청') return 'off';
+  if (t.state === '정지' || t.state === '정지 요청' || t.state === '거절') return 'off';
   return 'run';
 }
 // 카드의 한 줄과 시트의 '지금 하는 일'을 같은 상태에서 끌어내 쓴다
@@ -646,6 +708,8 @@ function taskView(t){
     desc: t.result ? '결과는 대화에 정리해 뒀어요.' : '일을 끝냈어요.'};
   if (st === '오류') return {kind: 'bad', label: '오류', card: '끝까지 하지 못했어요', title: last || '문제가 생겼어요',
     desc: '맥이 일을 끝내지 못했어요. 다시 시키면 새로 시작해요.'};
+  if (st === '거절') return {kind: 'off', label: '거절', card: '하지 않았어요', title: last || '하지 않았어요',
+    desc: '거절된 작업이라 더 진행하지 않아요.'};
   if (st === '정지') return {kind: 'off', label: '정지', card: '멈췄어요', title: last || '멈췄어요',
     desc: '멈췄어요. 다시 시키면 새로 시작해요.'};
   if (st === '정지 요청') return {kind: 'off', label: '정지 중', card: '멈추는 중이에요', title: last || '멈추는 중이에요',
@@ -746,7 +810,7 @@ function drawSheet(t){
   const rows = [{t: '일을 맡겼어요', tm: hm(t.t0)}];
   if (t.startedAt || steps.length) rows.push({t: '일을 시작했어요', tm: hm(t.startedAt)});
   steps.forEach(s => rows.push({t: s, tm: ''}));
-  const endLbl = v.kind === 'ok' ? '끝냈어요' : v.kind === 'bad' ? '문제가 생겼어요' : v.kind === 'off' ? '멈췄어요' : '지금 상태';
+  const endLbl = v.kind === 'ok' ? '끝냈어요' : v.kind === 'bad' ? '문제가 생겼어요' : v.kind === 'off' ? v.card : '지금 상태';
   rows.push({t: endLbl, tm: elapsedShort(t), cls: v.kind === 'ok' ? 'ok' : v.kind === 'bad' ? 'bad' : 'cur'});
   const tl = $('tsTl'); tl.innerHTML = '';
   rows.forEach(r => {
@@ -838,20 +902,22 @@ async function pollTask(t){
     const r = await fetch(API + '/task?id=' + encodeURIComponent(t.id), { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
     if (!r.ok) return;
     const d = await r.json();
+    const fin = parseFinal(d, t.id);
+    if (fin){ t.state = fin.state; if (fin.result) t.result = fin.result; finishTask(t); return; }
     const pr = parseProg(d.progress);
     if (pr){
       // 정지를 보낸 뒤에는 맥이 정지·완료·오류를 알려 줄 때까지 '정지 중'을 유지한다
       // (정지 뒤에 새로 남긴 진행이 있고 1분이 지났으면 맥이 다시 움직인 것으로 보고 그대로 따른다)
       const prAt = Date.parse(String(pr.updated || '').replace(' ', 'T') + '+09:00');
       const freshAfterStop = prAt && !isNaN(prAt) && prAt > (t.stopAt || 0) + 2000;
-      const holdStop = t.stopAt && !/^(완료|오류|정지)$/.test(String(pr.state || ''))
+      const holdStop = t.stopAt && !/^(완료|오류|정지|거절)$/.test(String(pr.state || ''))
         && !(freshAfterStop && Date.now() - t.stopAt > 60000);
       if (pr.state && !holdStop) t.state = String(pr.state);
       if (!t.startedAt && t.state && !/^(넘겼어요|넘기는 중|깨우는 중)$/.test(String(t.state))) t.startedAt = Date.now();
       if (pr.step != null) t.step = Number(pr.step) || 0;
       if (Array.isArray(pr.steps)) t.steps = pr.steps.map(String);
       if (pr.result) t.result = String(pr.result);
-      if (/^(완료|오류|정지)$/.test(t.state)) { finishTask(t); return; }
+      if (/^(완료|오류|정지|거절)$/.test(t.state)) { finishTask(t); return; }
     }
     const ap = parseApproval(d.approval);
     const apAt = d.approval && d.approval.at ? String(d.approval.at) : '';
@@ -866,11 +932,10 @@ function finishTask(t){
   t.done = true; t.question = '';
   if (!t.doneAt) t.doneAt = Date.now();
   if (t.poll){ clearInterval(t.poll); t.poll = null; }
-  const fin = /^(완료|오류|정지)$/.test(String(t.state || ''));
   drawTask(t);
   // 끝난 작업의 결과는 카드에만 두지 않고 캐릭터 말풍선으로도 대화에 띄운다(한 번만)
   const text = String(t.result || '').trim();
-  if (!t.shown && text && (t.state === '완료' || t.state === '오류')){
+  if (!t.shown && text && (t.state === '완료' || t.state === '오류' || t.state === '거절')){
     t.shown = true;
     add('ai', text, t.state === '오류' ? 'err' : '');
   }
@@ -1043,8 +1108,26 @@ function drawDrawer(){
     const tm = document.createElement('time'); tm.textContent = ago(c.t);
     it.append(sp, tm);
     it.onclick = ()=>{ cfg.conv = c.id; saveCfg(); closeDrawer(); loadHistory(); };
-    box.appendChild(it);
+    const row = document.createElement('div'); row.className = 'convrow';
+    row.append(it, convBtn('✎', '이름 바꾸기', ()=>renameConv(c)), convBtn('✕', '지우기', ()=>deleteConv(c)));
+    box.appendChild(row);
   });
+}
+function convBtn(text, label, fn){
+  const b = document.createElement('button'); b.className = 'cact';
+  b.textContent = text; b.setAttribute('aria-label', label); b.onclick = fn; return b;
+}
+function renameConv(c){
+  const name = (prompt('대화 이름', c.title || '대화') || '').trim();
+  if (!name) return;
+  c.title = name.slice(0, 40); saveCfg(); drawDrawer();
+}
+// Removes the conversation from this device's list only; the server has no delete endpoint.
+function deleteConv(c){
+  if (!confirm('"' + (c.title || '대화') + '" 대화를 목록에서 지울까요?')) return;
+  cfg.convs = cfg.convs.filter(x => x.id !== c.id);
+  if (c.id === cfg.conv){ cfg.conv = newId(); showEmpty(); }
+  saveCfg(); drawDrawer();
 }
 function openDrawer(){ drawDrawer(); document.body.classList.add('dr'); }
 function closeDrawer(){ document.body.classList.remove('dr'); }
@@ -1067,7 +1150,7 @@ function openSet(){
 $('dset').addEventListener('click', openSet);
 $('setSave').addEventListener('click', ()=>{
   const pw = $('fPw').value.trim();
-  if (pw){ cfg.pw = pw; saveCfg(); loadHistory().then(() => { if (askQueue) runAsk(); }); }
+  if (pw){ cfg.pw = pw; saveCfg(); macBlocked = false; checkMac(); loadHistory().then(() => { if (askQueue) runAsk(); }); }
   closeSheets(); toast('저장했어요');
 });
 
@@ -1293,6 +1376,11 @@ async function boot(){
   else if (askQueue) setTimeout(runAsk, 400);
 }
 // 서비스 워커와 VAPID 공개키는 조용히 준비해 둔다. (알림 권한은 "알림 켜기"에서만 요청)
+// ?q= fills the input only; the user sends it.
+const prefill = new URLSearchParams(location.search).get('q');
+if (prefill){ inp.value = prefill; grow(); upd(); }
+checkMac();
+setInterval(checkMac, 60000);
 registerSW().then(() => updatePushUI());
 getVapidKey();
 boot();
