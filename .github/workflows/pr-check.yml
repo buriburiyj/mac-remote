@@ -1,0 +1,259 @@
+name: PR check
+
+# pull_request 만 사용 (pull_request_target 금지 — 포크 PR에 저장소 권한·비밀값이 넘어가지 않게)
+on:
+  pull_request:
+
+# 최소 권한: 코드 읽기 + PR 댓글 쓰기
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-check:
+    # 남의 저장소(포크)에서 온 PR은 실행하지 않음
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 비밀값 검사 (gitleaks)
+        id: gitleaks
+        run: |
+          set -euo pipefail
+          GL_VER=v8.30.1
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/${GL_VER}/gitleaks_${GL_VER#v}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin" gitleaks
+          "$RUNNER_TEMP/bin/gitleaks" version
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 .
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Playwright 설치
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check playwright==1.66.0
+          python3 -m playwright install --with-deps chromium
+
+      - name: 페이지 캡처 + JS 오류 검사 (375x812)
+        id: capture
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pr-check"
+          cat > "$RUNNER_TEMP/capture_pages.py" <<'PY'
+          import functools
+          import http.server
+          import json
+          import pathlib
+          import re
+          import sys
+          import threading
+
+          from playwright.sync_api import sync_playwright
+
+          root = pathlib.Path(sys.argv[1]).resolve()
+          out = pathlib.Path(sys.argv[2]).resolve()
+          out.mkdir(parents=True, exist_ok=True)
+
+          PAGES = ["chat.html", "mac.html", "me.html", "explore.html"]
+          WORKER = "https://core-chat.buriburiyejun.workers.dev"
+          CORS = {
+              "access-control-allow-origin": "*",
+              "access-control-allow-headers": "authorization,content-type",
+              "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+          }
+
+
+          def mock_route(route, request):
+              # Worker 응답은 모의 (비밀값 없이 화면만 그리게). 실제 요청은 보내지 않는다.
+              if request.method == "OPTIONS":
+                  return route.fulfill(status=204, headers=CORS, body="")
+
+              def send(obj, status=200):
+                  return route.fulfill(
+                      status=status,
+                      headers=dict(CORS, **{"content-type": "application/json; charset=utf-8"}),
+                      body=json.dumps(obj, ensure_ascii=False),
+                  )
+
+              path = re.sub(r"^" + re.escape(WORKER), "", request.url)
+              if path.startswith("/push/vapid-public-key"):
+                  return send({"ok": True, "publicKey": "BMLEgrveo2ZdimskSlD6ze8ly0kY2g-cKXKua-Baosm2nqNLkGvGS6zDzxhSi8Xvz6AqDXvU_ny5JzD3K_ypLA4"})
+              if path.startswith("/mac"):
+                  return send({"state": "대기 중", "awake": False})
+              if path.startswith("/history"):
+                  return send([])
+              if path.startswith("/task"):
+                  return send({"ok": True})
+              return send({})
+
+
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def log_message(self, *args):
+                  pass
+
+
+          class Server(http.server.ThreadingHTTPServer):
+              daemon_threads = True
+
+
+          srv = Server(("127.0.0.1", 0), functools.partial(Handler, directory=str(root)))
+          port = srv.server_address[1]
+          threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+          report = {"pages": {}, "errors": []}
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for name in PAGES:
+                  ctx = browser.new_context(
+                      viewport={"width": 375, "height": 812},
+                      device_scale_factor=2,
+                      locale="ko-KR",
+                      timezone_id="Asia/Seoul",
+                  )
+                  ctx.route(WORKER + "/**", mock_route)
+                  page = ctx.new_page()
+                  errs = []
+                  page.on("pageerror", lambda e, errs=errs: errs.append("pageerror: " + str(e)))
+                  page.on(
+                      "console",
+                      lambda m, errs=errs: errs.append("console.error: " + m.text) if m.type == "error" else None,
+                  )
+                  try:
+                      page.goto(f"http://127.0.0.1:{port}/{name}", wait_until="load", timeout=30000)
+                      page.wait_for_timeout(1500)
+                      page.screenshot(path=str(out / (pathlib.Path(name).stem + ".png")))
+                  except Exception as e:  # 타임아웃·페이지 없음도 실패로
+                      errs.append("open failed: " + str(e).splitlines()[0][:300])
+                      try:
+                          page.screenshot(path=str(out / (pathlib.Path(name).stem + ".png")))
+                      except Exception:
+                          pass
+                  ctx.close()
+                  report["pages"][name] = {"errors": errs}
+                  report["errors"].extend({"page": name, "error": e} for e in errs)
+                  print(f"[{name}] errors={len(errs)}")
+                  for e in errs:
+                      print("   ", e[:500])
+              browser.close()
+          srv.shutdown()
+
+          (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          sys.exit(1 if report["errors"] else 0)
+          PY
+          python3 "$RUNNER_TEMP/capture_pages.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/pr-check"
+
+      - name: 캡처 이미지 artifact 업로드
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-screenshots-pr${{ github.event.pull_request.number }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr-check/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: PR 댓글 (바뀐 페이지 + 캡처 링크)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_NAME: pr-screenshots-pr${{ github.event.pull_request.number }}-${{ github.run_id }}
+          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+          CAPTURE_OUTCOME: ${{ steps.capture.outcome }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/pr-check"
+          mkdir -p "$OUT"
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASE_SHA" 2>/dev/null || true
+          fi
+          git diff --name-only "$BASE_SHA...HEAD" > "$OUT/changed.txt" 2>/dev/null || : > "$OUT/changed.txt"
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import subprocess
+
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "pr-check"
+          repo = os.environ["REPO"]
+          pr = os.environ["PR_NUMBER"]
+          run_url = os.environ["RUN_URL"]
+          marker = "<!-- pr-check-report -->"
+          pages = ["chat.html", "mac.html", "me.html", "explore.html"]
+
+          changed = []
+          p = out / "changed.txt"
+          if p.exists():
+              changed = [l.strip() for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+          changed_pages = [f for f in changed if f in pages]
+
+          report = {}
+          rp = out / "report.json"
+          if rp.exists():
+              try:
+                  report = json.loads(rp.read_text(encoding="utf-8"))
+              except Exception:
+                  report = {}
+
+          def mark(outcome, ok_txt, fail_txt):
+              return {"success": ok_txt, "failure": fail_txt, "skipped": "⏭ 실행 안 됨"}.get(outcome, "⏭ 실행 안 됨")
+
+          lines = [marker, "## PR 자동 확인 결과", ""]
+          lines.append("- 비밀값 검사(gitleaks): " + mark(os.environ.get("GITLEAKS_OUTCOME", ""), "✅ 통과", "❌ 실패 (비밀값 의심 문자열 발견)") )
+          lines.append("- 페이지 JS 오류 검사: " + mark(os.environ.get("CAPTURE_OUTCOME", ""), "✅ 없음", "❌ 오류 있음"))
+          lines.append("")
+          lines.append("**이번 PR에서 바뀐 페이지:** " + (", ".join(f"`{x}`" for x in changed_pages) if changed_pages else "없음"))
+          if changed:
+              shown = changed[:20]
+              lines.append("")
+              lines.append("바뀐 파일: " + ", ".join(f"`{x}`" for x in shown) + (" 외 " + str(len(changed) - len(shown)) + "개" if len(changed) > len(shown) else ""))
+          lines.append("")
+          lines.append(f"**캡처 이미지 (375x812, 4장):** [Actions 실행 화면에서 보기 · artifact `{os.environ.get('ARTIFACT_NAME', '')}` 내려받기]({run_url})")
+          if report.get("pages"):
+              lines.append("")
+              lines.append("| 페이지 | 결과 |")
+              lines.append("| --- | --- |")
+              for name in pages:
+                  errs = report["pages"].get(name, {}).get("errors", [])
+                  lines.append(f"| {name} | " + ("✅ 오류 없음" if not errs else f"❌ 오류 {len(errs)}건") + " |")
+          errs = report.get("errors", [])
+          if errs:
+              lines.append("")
+              lines.append("```")
+              for e in errs[:10]:
+                  lines.append(f"[{e.get('page')}] {str(e.get('error'))[:300]}")
+              lines.append("```")
+          body = "\n".join(lines)
+
+          res = subprocess.run(
+              ["gh", "api", "--paginate", f"repos/{repo}/issues/{pr}/comments", "--jq",
+               '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- pr-check-report -->")) | .id'],
+              capture_output=True, text=True,
+          )
+          ids = res.stdout.split() if res.returncode == 0 else []
+          payload = out / "comment.json"
+          payload.write_text(json.dumps({"body": body}, ensure_ascii=False), encoding="utf-8")
+          if ids:
+              r = subprocess.run(["gh", "api", "-X", "PATCH", f"repos/{repo}/issues/comments/{ids[0]}", "--input", str(payload)], capture_output=True, text=True)
+          else:
+              r = subprocess.run(["gh", "api", "-X", "POST", f"repos/{repo}/issues/{pr}/comments", "--input", str(payload)], capture_output=True, text=True)
+          print(r.stdout[-400:])
+          if r.returncode != 0:
+              print(r.stderr[-800:])
+              raise SystemExit(1)
+          print("commented:", "updated" if ids else "created")
+          PY
