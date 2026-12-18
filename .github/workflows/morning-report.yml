@@ -1,0 +1,45 @@
+name: Morning report
+
+on:
+  schedule:
+    - cron: "30 22 * * *"   # 07:30 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 아침 보고 댓글
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SINCE=$(date -u -d '9 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          export SINCE
+          {
+            echo "[아침 보고] $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+            echo
+            echo "**지난 9시간 동안 합친 PR**"
+            gh pr list -R "$REPO" --state merged --limit 50 --json number,title,mergedAt \
+              --jq '[.[] | select(.mergedAt >= env.SINCE)] | if length == 0 then "- 없음" else .[] | "- #\(.number) \(.title)" end'
+            echo
+            echo "**열린 PR**"
+            gh pr list -R "$REPO" --state open --limit 50 --json number,title \
+              --jq 'if length == 0 then "- 없음" else .[] | "- #\(.number) \(.title)" end'
+            echo
+            LEFT=$(gh issue view 1 -R "$REPO" --json body --jq '[.body | split("\n")[] | select(test("^\\s*- \\[ \\]")) | select((contains("(막힘") or contains("(작업함")) | not)] | length')
+            echo "**남은 할 일** ${LEFT}개"
+            echo
+            echo "**실패한 Actions (지난 9시간)**"
+            gh run list -R "$REPO" --status failure --limit 50 --json workflowName,createdAt,url \
+              --jq '[.[] | select(.createdAt >= env.SINCE)] | if length == 0 then "- 없음" else .[] | "- \(.workflowName): \(.url)" end'
+          } > report.md
+          gh issue comment 1 -R "$REPO" --body-file report.md

@@ -1,0 +1,65 @@
+name: Main check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  main-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 비밀값 검사 (gitleaks)
+        run: |
+          set -euo pipefail
+          GL_VER=v8.30.1
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/${GL_VER}/gitleaks_${GL_VER#v}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin" gitleaks
+          "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --exit-code 1 .
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Playwright 설치
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check playwright==1.66.0
+          python3 -m playwright install --with-deps chromium
+
+      - name: 페이지 캡처 + JS 오류 검사 (375x812)
+        run: python3 .github/scripts/capture_pages.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/main-check"
+
+  report:
+    needs: main-check
+    if: failure()
+    runs-on: ubuntu-latest
+    concurrency:
+      group: night-list
+      cancel-in-progress: false
+    steps:
+      - name: 밤 할 일 목록 맨 위에 긴급 항목 추가
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh issue view 1 -R "$REPO" --json body --jq .body > body.md
+          if ! grep -q '^- \[ \] 긴급: main 고장 고치기' body.md; then
+            { echo "- [ ] 긴급: main 고장 고치기 ($RUN_URL)"; cat body.md; } > new.md
+            gh issue edit 1 -R "$REPO" --body-file new.md
+          fi
+          gh issue comment 1 -R "$REPO" --body "main 검사가 실패했어요: $RUN_URL"
