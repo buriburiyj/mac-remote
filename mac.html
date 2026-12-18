@@ -443,14 +443,20 @@ function readBattery(v){
 }
 function parseRecent(v){
   if (!v) return [];
-  if (typeof v === 'string') return v.split(/\n+/).filter(Boolean).slice(0, 5).map(x => ({ x }));
-  if (!Array.isArray(v)) return [];
-  return v.slice(0, 5).map(r => {
+  let arr;
+  if (typeof v === 'string') arr = v.split(/\n+/).filter(Boolean).map(x => ({ x }));
+  else if (Array.isArray(v)) arr = v.map(r => {
     if (typeof r === 'string') return { x: r };
-    const raw = r.time || r.at || r.when || '';
+    const raw = r.at || r.time || r.when || '';
     const ms = toMs(raw);
-    return { t: ms ? stamp(ms) : String(raw || ''), x: r.text || r.label || r.body || r.event || r.name || '' };
+    return { ms: ms || 0, t: ms ? stamp(ms) : String(raw || ''), x: r.text || r.label || r.body || r.event || r.name || '' };
   }).filter(r => r.x);
+  else return [];
+  // 서버가 오래된 순으로 줘도 화면에는 항상 최신 기록이 위에 오게 다시 정렬한다(시각이 같거나 없으면 원래 순서 유지).
+  return arr.map((r, i) => ({ r, i }))
+    .sort((a, b) => ((b.r.ms || 0) - (a.r.ms || 0)) || (a.i - b.i))
+    .slice(0, 5)
+    .map(o => { const r = o.r; delete r.ms; return r; });
 }
 function norm(d){
   if (!d || typeof d !== 'object') return null;
