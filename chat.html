@@ -52,7 +52,7 @@ header>*{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#who,#who *{animation:none!important}}
 .convrow{display:flex;align-items:center;gap:2px}
 .convrow .item{flex:1;min-width:0}
-.cact{width:36px;height:40px;flex:none;border:0;background:none;color:var(--sub);font-size:15px;padding:0;border-radius:10px}
+.cact{width:44px;height:44px;flex:none;border:0;background:none;color:var(--sub);font-size:15px;padding:0;border-radius:10px}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 168px) 14px 16px;scroll-padding-top:calc(env(safe-area-inset-top) + 158px)}
 .day{text-align:center;color:var(--sub);font-size:13px;margin:8px 0 14px}
 .empty{text-align:center;margin-top:22vh;color:var(--sub);font-size:15px}
@@ -67,7 +67,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(sa
 @keyframes dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 footer{padding:8px 12px calc(env(safe-area-inset-bottom) + 8px)}
 #bar{display:flex;align-items:flex-end;gap:6px;border-radius:28px;padding:6px 6px 6px 12px;background:var(--card)}
-#in{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:16px;line-height:1.4;font-family:inherit;resize:none;max-height:120px;padding:10px 4px}
+#in{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:16px;line-height:1.4;font-family:inherit;resize:none;max-height:120px;min-height:44px;padding:11px 4px}
 #send{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
 #send:disabled{background:#3a3b40;color:#8e8f96}
 nav{display:flex;margin-top:10px;border-radius:32px;padding:6px}
@@ -80,7 +80,7 @@ body.dr #drawerbg,#sbg.show{opacity:1;pointer-events:auto}
 body.dr #drawer{transform:none}
 #drawer h2{font-size:26px;margin:6px 10px 14px}
 .sec{color:var(--sub);font-size:13px;margin:16px 10px 6px;display:flex;justify-content:space-between;align-items:center}
-.mini{border:0;background:none;color:var(--accent);font-size:14px;padding:4px}
+.mini{border:0;background:none;color:var(--accent);font-size:14px;padding:4px;min-height:44px}
 .item{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;color:var(--text);font-size:17px;padding:12px;border-radius:16px;text-align:left}
 .item.on{background:#2a2b30}
 .item svg{flex:none}
@@ -96,9 +96,10 @@ body.dr #drawer{transform:none}
 .sheet label{display:block;color:var(--sub);font-size:13px;margin:16px 0 6px}
 .sheet input{width:100%;height:46px;border-radius:14px;border:0;background:var(--card);color:var(--text);font-size:16px;padding:0 14px;outline:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.chips button{border:0;background:var(--card);color:var(--text);border-radius:16px;padding:7px 12px;font-size:14px}
+.chips button{border:0;background:var(--card);color:var(--text);border-radius:16px;padding:7px 12px;font-size:14px;min-height:44px}
 .colors{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;background:var(--card);padding:12px;border-radius:18px}
-.colors button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;padding:0}
+.colors button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;padding:0;position:relative}
+.colors button::after{content:"";position:absolute;inset:-8px}
 .colors button.on{border-color:#fff}
 #pv{width:120px;height:120px;border-radius:50%;background:#fff;margin:4px auto 0;display:grid;place-items:center}
 #pv svg{width:100px;height:100px}
@@ -111,7 +112,7 @@ body.dr #drawer{transform:none}
 .shapes .on{color:var(--text)}
 .shapes .c svg{width:80%;height:80%}
 .seg{display:flex;gap:6px;background:var(--card);border-radius:18px;padding:5px;margin-top:16px}
-.seg button{flex:1;height:38px;border:0;background:none;color:var(--sub);border-radius:13px;font-size:14px;font-weight:700}
+.seg button{flex:1;height:44px;border:0;background:none;color:var(--sub);border-radius:13px;font-size:14px;font-weight:700}
 .seg button.on{background:#3f4046;color:var(--text)}
 .info{color:var(--sub);font-size:12px;margin-top:14px;text-align:center}
 .pstate{font-size:13px;color:var(--sub);background:var(--card);border-radius:14px;padding:12px 14px;line-height:1.5}
