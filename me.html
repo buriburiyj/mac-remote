@@ -27,7 +27,8 @@ header>*{pointer-events:auto}
 #tag{margin-top:-8px;padding:4px 12px 5px;border-radius:14px;text-align:center;font-size:15px;font-weight:700;line-height:1.25}
 #tag small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
 #tag small:empty{display:none}
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 116px) 14px 16px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 76px) 14px 16px}
+#topfade{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 68px);z-index:9;pointer-events:none;background:linear-gradient(to bottom,var(--bg) 0%,var(--bg) 76%,rgba(15,16,19,.86) 90%,rgba(15,16,19,0) 100%)}
 footer{padding:8px 12px calc(env(safe-area-inset-bottom) + 8px)}
 nav{display:flex;border-radius:32px;padding:6px}
 nav button{flex:1;height:48px;border:0;background:none;color:var(--text);border-radius:24px;display:grid;place-items:center;padding:0}
@@ -141,15 +142,46 @@ h2.h:first-child{margin-top:4px}
 .srow .sn{color:var(--sub);font-size:13px}
 .srow .sf{display:flex;justify-content:flex-end;margin-top:11px}
 .srow .sf .xbtn{min-height:40px;border-radius:13px;font-size:14px;padding:0 16px}
+
+/* ── 나의 캐릭터 · 꾸미기 · 설정 ─────────────────────────── */
+.titlepill{height:40px;margin-top:2px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:700;color:var(--text);letter-spacing:.02em}
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:2px 0 4px}
+.hero .halo{position:absolute;top:2px;left:50%;width:236px;height:236px;margin-left:-118px;border-radius:50%;pointer-events:none}
+.hero .bigchar{position:relative;width:156px;height:156px;display:grid;place-items:center;filter:drop-shadow(0 16px 22px rgba(0,0,0,.42))}
+.hero .bigchar svg{width:100%;height:100%;display:block;overflow:visible}
+.hero .namebtn{position:relative;margin-top:2px;height:44px;padding:0 16px 0 20px;border-radius:22px;display:inline-flex;align-items:center;gap:6px;font-size:18px;font-weight:800;color:var(--text);letter-spacing:-.01em}
+.hero .namebtn:active{transform:scale(.97)}
+.hero .namebtn .nchev{color:var(--sub);font-size:21px;font-weight:600;line-height:1;margin-top:-2px}
+.lookcard{padding:12px 14px 14px}
+#lookTabs{margin:0 0 12px;background:rgba(255,255,255,.045)}
+#lookTabs button{min-height:38px;font-size:14px}
+#colors{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;padding:2px 2px 4px}
+#colors button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;padding:0;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18)}
+#colors button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.16)}
+#shapes,#mats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px 8px;padding:2px 0 2px}
+#shapes button,#mats button{border:0;background:none;color:var(--sub);font-size:12px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-family:inherit}
+#shapes .c,#mats .c{width:100%;aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+#shapes .on .c,#mats .on .c{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent)}
+#shapes .on,#mats .on{color:var(--text);font-weight:700}
+#shapes .c svg,#mats .c svg{width:80%;height:80%;display:block}
+#shapes button.auto{font-size:10.5px;letter-spacing:-.03em;white-space:nowrap}
+.uhint{color:var(--sub);font-size:12px;line-height:1.45;margin:2px 6px 10px}
+.badge.unset{color:#9a9ba2;background:rgba(255,255,255,.06)}
+.switch{width:48px;height:28px;border-radius:14px;background:#3a3b41;position:relative;flex:none;transition:background .18s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.item.on .switch{background:var(--accent)}
+.item.on .switch::after{transform:translateX(20px)}
+.item .val{color:var(--sub);font-size:13px;font-weight:600;flex:none;margin-right:2px}
+html.calm .eyes{animation:none!important}
+html.calm .sheet,html.calm #sbg,html.calm .bar i,html.calm .switch,html.calm .switch::after{transition:none!important}
+html.calm .btn:active,html.calm .hero .namebtn:active{transform:none}
 </style>
 </head>
 <body>
+<div id="topfade"></div>
 <header>
   <a class="round glass" href="./chat.html" aria-label="채팅으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-  <div id="who">
-    <div id="avatar"></div>
-    <div id="tag" class="glass"><span id="nm">코어</span><small id="st"></small></div>
-  </div>
+  <div class="titlepill glass">나</div>
   <button class="round glass" id="refresh2" aria-label="새로고침"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 10-2.6 5.9"/><path d="M20 4v7h-7"/></svg></button>
 </header>
 
@@ -161,14 +193,33 @@ h2.h:first-child{margin-top:4px}
   </div>
 
   <section id="viewMe">
+    <div class="hero">
+      <div class="halo" id="halo" aria-hidden="true"></div>
+      <div class="bigchar" id="bigChar" aria-hidden="true"></div>
+      <button type="button" class="namebtn glass" id="nameBtn" aria-label="이름 바꾸기"><span id="nameTxt">코어</span><span class="nchev" aria-hidden="true">›</span></button>
+    </div>
+
+    <h2 class="h">모습 꾸미기</h2>
+    <div class="card lookcard">
+      <div class="seg" id="lookTabs" role="tablist" aria-label="모습 꾸미기">
+        <button type="button" data-tab="color" class="on" role="tab">색</button>
+        <button type="button" data-tab="shape" role="tab">모양</button>
+        <button type="button" data-tab="mat" role="tab">재질</button>
+      </div>
+      <div id="panel-color" class="panel"><div id="colors"></div></div>
+      <div id="panel-shape" class="panel" hidden><div id="shapes"></div></div>
+      <div id="panel-mat" class="panel" hidden><div id="mats"></div></div>
+    </div>
+
     <h2 class="h">오늘 쓴 만큼</h2>
     <div id="usage"><div class="card"><div class="skel"></div></div></div>
 
     <h2 class="h">설정</h2>
     <div class="card list" id="settings">
-      <button class="item" id="iLook"><span class="ic" style="background:linear-gradient(140deg,#FF8A1F,#FF1E9A)">🎨</span><span class="it">모습 꾸미기</span><span class="chev">›</span></button>
-      <button class="item" id="iPw"><span class="ic" style="background:linear-gradient(140deg,#3B8BFF,#1ECFD6)">🔑</span><span class="it">비밀번호</span><span class="chev">›</span></button>
-      <button class="item" id="iInfo"><span class="ic" style="background:linear-gradient(140deg,#9B6BFF,#E2A8FF)">ℹ️</span><span class="it">앱 정보</span><span class="chev">›</span></button>
+      <button class="item" id="iPw" type="button"><span class="ic" style="background:linear-gradient(140deg,#3B8BFF,#1ECFD6)">🔑</span><span class="it">비밀번호 다시 입력</span><span class="chev">›</span></button>
+      <button class="item" id="iClear" type="button"><span class="ic" style="background:linear-gradient(140deg,#FF6B6B,#FF8A1F)">🗑️</span><span class="it">대화 기록 지우기</span><span class="chev">›</span></button>
+      <button class="item" id="iMotion" type="button" role="switch" aria-checked="false"><span class="ic" style="background:linear-gradient(140deg,#2DCB8B,#1ECFD6)">🎞️</span><span class="it">움직임 줄이기</span><span class="val" id="motionVal">꺼짐</span><span class="switch" aria-hidden="true"></span></button>
+      <button class="item" id="iInfo" type="button"><span class="ic" style="background:linear-gradient(140deg,#9B6BFF,#E2A8FF)">ℹ️</span><span class="it">앱 정보</span><span class="chev">›</span></button>
     </div>
   </section>
 
@@ -220,6 +271,14 @@ h2.h:first-child{margin-top:4px}
   <div id="infoRows"></div>
   <button class="btn" id="infoCheck">연결 확인</button>
   <div class="msg" id="infoMsg"></div>
+</div>
+<div class="sheet" id="nameSheet">
+  <div class="handle"></div>
+  <h3>이름 바꾸기</h3>
+  <p class="sub">채팅에도 바로 바뀌어요.</p>
+  <input id="nameIn" maxlength="12" placeholder="코어" autocomplete="off">
+  <div class="chips" id="nameChips"></div>
+  <button class="btn primary" id="nameSave" type="button">저장</button>
 </div>
 <div id="toast"></div>
 
@@ -416,15 +475,12 @@ const cfg = (function(){ try { return JSON.parse(localStorage.getItem('core.cfg'
 cfg.name = cfg.name || '코어';
 cfg.color = cfg.color || '#FF8A1F';
 cfg.mat = cfg.mat | 0;
+if (!('shape' in cfg)) cfg.shape = null;
+cfg.convs = Array.isArray(cfg.convs) ? cfg.convs : [];
 function saveCfg(){ try { localStorage.setItem('core.cfg', JSON.stringify(cfg)); } catch(e){} }
+function newId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function applyTheme(){
-  const st = document.documentElement.style, c = cfg.color;
-  st.setProperty('--accent', c);
-  st.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
-  $('nm').textContent = cfg.name;
-  $('avatar').innerHTML = charSVG(curShape(), c, 'eyes', cfg.mat);
-}
+function rgba(hex, a){ const v = rgb(hex); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + a + ')'; }
 function toast(t){
   const el = $('toast'); el.textContent = t; el.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1900);
@@ -468,21 +524,106 @@ function stamp(ms){
   const p = n => String(n).padStart(2, '0');
   return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
+
+/* 모습 꾸미기: chat.html 과 같은 core.cfg(name·color·shape·mat)에 바로 쓴다 */
+let lookTab = 'color';
+function drawColors(){
+  const cb = $('colors'); if (!cb) return; cb.innerHTML = '';
+  COLORS.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.style.background = c; b.className = c === cfg.color ? 'on' : '';
+    b.setAttribute('aria-label', '색 ' + c);
+    b.setAttribute('aria-pressed', c === cfg.color ? 'true' : 'false');
+    b.onclick = () => { cfg.color = c; saveCfg(); applyTheme(); };
+    cb.appendChild(b);
+  });
+}
+function cellBox(box, on, svg, label, fn, cls){
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = (on ? 'on ' : '') + (cls || '');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.innerHTML = '<div class="c">' + svg + '</div>';
+  b.appendChild(document.createTextNode(label));
+  b.onclick = fn; box.appendChild(b);
+}
+function drawShapes(){
+  const sb = $('shapes'); if (!sb) return; sb.innerHTML = '';
+  cellBox(sb, cfg.shape == null, charSVG(autoShape(cfg.name || '코어'), cfg.color, null, cfg.mat), '이름 따라가기',
+    () => { cfg.shape = null; saveCfg(); applyTheme(); }, 'auto');
+  SHAPES.forEach((s, i) => cellBox(sb, cfg.shape === i, charSVG(i, cfg.color, null, cfg.mat), s.n,
+    () => { cfg.shape = i; saveCfg(); applyTheme(); }));
+}
+function drawMats(){
+  const mb = $('mats'); if (!mb) return; mb.innerHTML = '';
+  MATS.forEach((m, i) => cellBox(mb, (cfg.mat | 0) === i, charSVG(curShape(), cfg.color, null, i), m.n,
+    () => { cfg.mat = i; saveCfg(); applyTheme(); }));
+}
+function drawLook(){
+  if (lookTab === 'color') drawColors();
+  else if (lookTab === 'shape') drawShapes();
+  else drawMats();
+}
+function showLookTab(t){
+  lookTab = t;
+  document.querySelectorAll('#lookTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('panel-color').hidden = t !== 'color';
+  $('panel-shape').hidden = t !== 'shape';
+  $('panel-mat').hidden = t !== 'mat';
+  drawLook();
+}
+document.querySelectorAll('#lookTabs button').forEach(b => b.addEventListener('click', () => showLookTab(b.dataset.tab)));
+
+function applyMotion(){
+  const on = !!cfg.reduceMotion;
+  document.documentElement.classList.toggle('calm', on);
+  const it = $('iMotion');
+  if (it){ it.classList.toggle('on', on); it.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  const v = $('motionVal'); if (v) v.textContent = on ? '켜짐' : '꺼짐';
+}
+function applyTheme(){
+  const st = document.documentElement.style, c = cfg.color;
+  st.setProperty('--accent', c);
+  st.setProperty('--on-accent', lum(c) > .179 ? '#111' : '#fff');
+  const nt = $('nameTxt'); if (nt) nt.textContent = cfg.name;
+  document.title = cfg.name + ' · 나';
+  const hc = $('bigChar'); if (hc) hc.innerHTML = charSVG(curShape(), c, 'eyes', cfg.mat);
+  const halo = $('halo'); if (halo) halo.style.background = 'radial-gradient(circle, ' + rgba(c, .34) + ' 0%, ' + rgba(c, .12) + ' 44%, rgba(0,0,0,0) 70%)';
+  applyMotion();
+  drawLook();
+  drawInfoRows();
+}
 applyTheme();
 
+/* 이름 바꾸기 */
+$('nameBtn').addEventListener('click', () => {
+  $('nameIn').value = cfg.name;
+  openSheet('nameSheet');
+  setTimeout(() => $('nameIn').focus(), 260);
+});
+NAMES.forEach(n => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+  b.onclick = () => { $('nameIn').value = n; $('nameIn').focus(); };
+  $('nameChips').appendChild(b);
+});
+$('nameSave').addEventListener('click', () => {
+  const v = ($('nameIn').value || '').trim().slice(0, 12) || '코어';
+  cfg.name = v; saveCfg(); applyTheme();
+  closeSheets(); toast('이름을 바꿨어요');
+});
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('nameSave').click(); } });
 
-
-const st = $('st'), usageBox = $('usage');
+const usageBox = $('usage');
 function el(tag, cls, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function num(n){ return n == null ? null : Number(n).toLocaleString('ko-KR'); }
 
 function statKey(v){
-  const s = String(v == null ? '' : v).toLowerCase();
-  if (/off|꺼|disabled|stopped|paid|blocked|중지/.test(s)) return 'off';
-  if (/rest|idle|pause|cool|쉬|휴식|대기/.test(s)) return 'rest';
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  if (/미설정|unset/.test(s)) return 'unset';
+  if (/꺼짐|꺼|off|blocked|중지|paid|disabled|stopped/.test(s)) return 'off';
+  if (/쉬|rest|idle|pause|cool|휴식|대기/.test(s)) return 'rest';
   return 'ok';
 }
-const BADGE = { ok: '정상', rest: '쉬는 중', off: '꺼짐' };
+const BADGE = { ok: '정상', rest: '쉬는 중', off: '꺼짐', unset: '미설정' };
 const OFF_NOTE = '유료로 바뀐 것 같아서 꺼 뒀어요';
 
 function soonCard(title, desc, btn){
@@ -507,66 +648,90 @@ function normService(s, i){
   if (limit === 0) limit = null;
   const resetAt = toMs(s.reset_at != null ? s.reset_at : (s.resets_at != null ? s.resets_at : (s.reset != null ? s.reset : s.until)));
   const resetText = s.reset_text || s.reset_label || s.resets || '';
-  return { name: String(name), sub: String(sub || ''), used, limit, unit: s.unit || '',
+  return { name: String(name), sub: String(sub || ''), used, limit, scale: limit || 0, unit: s.unit || '회',
     status: statKey(s.status != null ? s.status : s.state),
-    resetAt, resetText: String(resetText || ''), note: s.note || s.reason || '' };
+    resetAt, resetText: String(resetText || ''), note: s.note || s.reason || '', metaRight: '' };
 }
 
-function renderUsage(list){
+// Worker /usage 응답: { day, resets_at, services:[{ service, label, status, keys:[{ key, configured, count, status, until }] }], items:[...] }
+function parseUsage(d){
+  if (d && Array.isArray(d.services) && d.services.some(s => s && Array.isArray(s.keys))){
+    const rows = d.services.map((s, i) => {
+      const keys = Array.isArray(s.keys) ? s.keys : [];
+      const conf = keys.filter(k => k && k.configured !== false);
+      const used = conf.reduce((a, k) => a + (Number(k.count) || 0), 0);
+      const sub = conf.length ? conf.map(k => String(k.key || '키') + ' ' + (Number(k.count) || 0) + '회').join(' · ') : '설정된 키 없음';
+      const rest = keys.find(k => k && statKey(k.status) === 'rest' && k.until);
+      const until = rest ? toMs(rest.until) : null;
+      const note = rest ? ('쉬는 중' + (until ? ' · ' + stamp(until) + '까지' : '')) : '';
+      return { name: s.label || s.service || ('서비스 ' + (i + 1)), sub, used, scale: 0, unit: '회',
+        status: statKey(s.status), resetAt: null, resetText: '', note, metaRight: '키 ' + conf.length + '개' };
+    });
+    const max = Math.max(1, ...rows.map(r => r.used || 0));
+    rows.forEach(r => { r.scale = max; });
+    const day = d.day ? String(d.day) : '오늘';
+    return { rows, foot: day + ' 기준 · 막대는 오늘 가장 많이 쓴 서비스 기준 · 한국시간 자정에 초기화' };
+  }
+  let arr = Array.isArray(d) ? d : (d && (d.usage || d.items || d.list || []));
+  if (!Array.isArray(arr)) arr = [];
+  const rows = arr.map(normService);
+  const max = Math.max(1, ...rows.map(r => r.used || 0));
+  rows.forEach(r => { if (!r.limit) r.scale = max; });
+  return { rows, foot: '' };
+}
+
+function renderUsage(rows, foot){
   usageBox.innerHTML = '';
-  if (!list.length){
+  if (!rows.length){
     const c = el('div', 'card');
     c.innerHTML = '<div class="row"><span class="k">아직 표시할 사용량이 없어요</span></div>';
     usageBox.appendChild(c); return;
   }
-  list.forEach(u => {
+  rows.forEach(u => {
     const card = el('div', 'card');
+    const scale = u.limit || u.scale || 0;
     const hasLimit = !!(u.used != null && u.limit);
-    const pct = hasLimit ? Math.max(0, Math.min(100, u.used / u.limit * 100)) : 0;
+    const pct = scale ? Math.max(0, Math.min(100, (u.used || 0) / scale * 100)) : 0;
     let html = '<div class="uhead"><b>' + esc(u.name) + '</b><span class="badge ' + u.status + '">' + BADGE[u.status] + '</span></div>';
     if (u.sub) html += '<div class="usub">' + esc(u.sub) + '</div>';
     if (hasLimit){
-      html += '<div class="bar ' + u.status + '"><i style="width:' + (u.status === 'off' ? 0 : pct) + '%"></i></div>' +
-        '<div class="umeta"><span>' + esc(num(u.used) + ' / ' + num(u.limit) + (u.unit ? ' ' + u.unit : '')) + '</span><span>' +
-        Math.round(pct) + '%</span></div>';
-    } else {
-      html += '<div class="ubig">' + (u.used != null ? esc(num(u.used)) : '—') + '<span>' + esc(u.unit || '회') + '</span></div>' +
-        '<div class="umeta"><span>오늘 사용</span><span></span></div>';
+      html += '<div class="bar ' + u.status + '"><i style="width:' + (u.status === 'off' || u.status === 'unset' ? 0 : pct) + '%"></i></div>' +
+        '<div class="umeta"><span>' + esc(num(u.used) + ' / ' + num(u.limit) + (u.unit ? u.unit : '')) + '</span><span>' + Math.round(pct) + '%</span></div>';
+    } else if (u.used != null){
+      html += '<div class="bar ' + u.status + '"><i style="width:' + (u.status === 'off' || u.status === 'unset' ? 0 : pct.toFixed(1)) + '%"></i></div>' +
+        '<div class="umeta"><span>오늘 ' + esc(num(u.used)) + (u.unit ? esc(u.unit) : '') + '</span><span>' + esc(u.metaRight || '') + '</span></div>';
     }
-    let foot = '';
+    let f = '';
     if (u.resetAt && u.status !== 'off'){
       const left = u.resetAt - Date.now();
       const when = left > 0 ? ' (' + Math.round(left / 60000) + '분 뒤)' : '';
-      foot = (u.status === 'rest' ? '다시 쓸 수 있어요' : '초기화') + ' · ' + stamp(u.resetAt) + when;
+      f = (u.status === 'rest' ? '다시 쓸 수 있어요' : '초기화') + ' · ' + stamp(u.resetAt) + when;
     }
-    if (!foot && u.resetText) foot = u.resetText;
-    if (foot) html += '<div class="umeta" style="margin-top:4px"><span>' + esc(foot) + '</span></div>';
+    if (!f && u.resetText) f = u.resetText;
+    if (f) html += '<div class="umeta" style="margin-top:4px"><span>' + esc(f) + '</span></div>';
     if (u.status === 'off') html += '<div class="unote">' + esc(u.note || OFF_NOTE) + '</div>';
     else if (u.note) html += '<div class="unote">' + esc(u.note) + '</div>';
     card.innerHTML = html;
     usageBox.appendChild(card);
   });
+  if (foot) usageBox.appendChild(el('div', 'uhint', esc(foot)));
 }
 
 async function loadUsage(manual){
   if (!cfg.pw){
-    st.textContent = '준비 중';
     soonCard('비밀번호가 아직 없어요', '비밀번호를 넣으면 서비스별 사용량을 보여 드려요.', null);
     return;
   }
   try {
     const r = await fetch(API + '/usage', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
-    if (r.status === 401){ st.textContent = '준비 중'; soonCard('비밀번호가 맞지 않아요', '아래 비밀번호에서 다시 넣어 주세요.', null); return; }
-    if (r.status === 404){ st.textContent = '준비 중'; soonCard('사용량 연결을 만들고 있어요', '곧 서비스마다 오늘 얼마나 썼는지 여기에서 보여 드릴게요.', '다시 확인'); return; }
-    if (r.status === 429){ st.textContent = '준비 중'; soonCard('지금은 잠깐 막혔어요', '비밀번호를 여러 번 틀렸거나 요청이 많았어요. 조금 뒤에 다시 확인해 주세요.', '다시 확인'); return; }
+    if (r.status === 401){ soonCard('비밀번호가 맞지 않아요', '아래 비밀번호에서 다시 넣어 주세요.', null); return; }
+    if (r.status === 404){ soonCard('사용량 연결을 만들고 있어요', '곧 서비스마다 오늘 얼마나 썼는지 여기에서 보여 드릴게요.', '다시 확인'); return; }
+    if (r.status === 429){ soonCard('지금은 잠깐 막혔어요', '비밀번호를 여러 번 틀렸거나 요청이 많았어요. 조금 뒤에 다시 확인해 주세요.', '다시 확인'); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    let arr = Array.isArray(d) ? d : (d.services || d.usage || d.items || d.list || []);
-    if (!Array.isArray(arr)) arr = [];
-    st.textContent = '';
-    renderUsage(arr.map(normService));
+    const p = parseUsage(d);
+    renderUsage(p.rows, p.foot);
   } catch (e) {
-    st.textContent = '준비 중';
     soonCard('사용량을 못 불러왔어요', '잠시 뒤 다시 확인해 주세요.', '다시 확인');
   }
 }
@@ -576,13 +741,27 @@ function openSheet(id){ $('sbg').classList.add('show'); $(id).classList.add('ope
 function closeSheets(){ $('sbg').classList.remove('show'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
 $('sbg').addEventListener('click', closeSheets);
 
-$('iLook').addEventListener('click', () => { location.href = './chat.html'; });
 $('iPw').addEventListener('click', () => {
   $('pwIn').value = '';
   $('pwMsg').textContent = cfg.pw ? '지금 비밀번호가 저장돼 있어요. 바꿀 때만 새로 넣으면 돼요.' : '아직 비밀번호가 없어요.';
   $('pwMsg').className = 'msg';
   openSheet('pwSheet');
   setTimeout(() => $('pwIn').focus(), 260);
+});
+$('iClear').addEventListener('click', () => {
+  const n = Array.isArray(cfg.convs) ? cfg.convs.length : 0;
+  const msg = '대화 기록을 지울까요?\n' + (n ? '이 폰에 있는 대화 ' + n + '개와 ' : '이 폰에 있는 ') +
+    '작업 카드를 지우고 새 대화로 시작해요.\n(서버에 저장된 대화 내용은 지워지지 않아요.)';
+  if (!confirm(msg)) return;
+  cfg.convs = []; cfg.tasks = []; cfg.conv = newId();
+  saveCfg();
+  toast('대화 기록을 지웠어요');
+  drawInfoRows();
+});
+$('iMotion').addEventListener('click', () => {
+  cfg.reduceMotion = !cfg.reduceMotion;
+  saveCfg(); applyMotion();
+  toast(cfg.reduceMotion ? '움직임을 줄여요' : '움직임 줄이기를 껐어요');
 });
 $('iInfo').addEventListener('click', () => drawInfo());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
@@ -621,12 +800,13 @@ function drawInfoRows(){
   const shapeName = SHAPES[curShape()] ? SHAPES[curShape()].n : '-';
   const matName = MATS[cfg.mat] ? MATS[cfg.mat].n : '-';
   $('infoRows').innerHTML =
-    '<div class="kv"><span>버전</span><span>1.1.0 (2026-12-18)</span></div>' +
-    '<div class="kv"><span>화면</span><span>채팅 · 자주 시키는 일 · 맥 · 나(기억·예약)</span></div>' +
+    '<div class="kv"><span>버전</span><span>2.0.0 (2026-12-18)</span></div>' +
+    '<div class="kv"><span>화면</span><span>채팅 · 이렇게 시켜 보세요 · 맥 · 나(기억·예약)</span></div>' +
     '<div class="kv"><span>연결</span><span>core-chat Worker</span></div>' +
     '<div class="kv"><span>주소</span><span>' + esc('core-chat.buriburiyejun.workers.dev') + '</span></div>' +
     '<div class="kv"><span>비밀번호</span><span>' + (cfg.pw ? '저장됨' : '없음') + '</span></div>' +
-    '<div class="kv"><span>캐릭터</span><span>' + esc(cfg.name + ' · ' + shapeName + ' · ' + matName) + '</span></div>' +
+    '<div class="kv"><span>캐릭터</span><span>' + esc(cfg.name + ' · ' + shapeName + ' · ' + matName) + (cfg.shape == null ? ' · 이름 따라가기' : '') + '</span></div>' +
+    '<div class="kv"><span>움직임 줄이기</span><span>' + (cfg.reduceMotion ? '켜짐' : '꺼짐') + '</span></div>' +
     '<div class="kv"><span>저장 위치</span><span>이 폰 (localStorage)</span></div>';
 }
 function drawInfo(){ drawInfoRows(); $('infoMsg').textContent = ''; openSheet('infoSheet'); }

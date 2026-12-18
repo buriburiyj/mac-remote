@@ -117,9 +117,20 @@ h2.h:first-child{margin-top:4px}
 .sheet .kv span:last-child{text-align:right;word-break:break-all}
 .msg{font-size:14px;color:var(--sub);text-align:center;margin-top:10px;min-height:1.2em;line-height:1.4}
 .msg.err{color:var(--warn)}
+
+/* ── 이렇게 시켜 보세요 ─────────────────────────────────── */
+.hero-h{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:6px 4px 5px;line-height:1.25}
+.hero-sub{color:var(--sub);font-size:14px;line-height:1.45;margin:0 4px 14px}
+.ex{color:inherit;border:0;text-align:left;width:100%;display:flex;gap:14px;align-items:flex-start;background:var(--card);border-radius:22px;padding:16px;margin:0 0 10px}
+.ex:active{transform:scale(.985)}
+.ex .ask{display:block;font-size:14px;line-height:1.42;color:#d4d5da;margin:0 0 6px;word-break:keep-all}
+.ex p{margin:0 0 11px;color:var(--sub);font-size:14px;line-height:1.45}
+.ex .go{display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 12px;border-radius:16px;background:var(--glass);border:1px solid rgba(255,255,255,.16);color:var(--accent);font-size:13.5px;font-weight:700}
+#topfade{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 108px);z-index:9;pointer-events:none;background:linear-gradient(to bottom,var(--bg) 0%,var(--bg) 76%,rgba(15,16,19,.86) 91%,rgba(15,16,19,0) 100%)}
 </style>
 </head>
 <body>
+<div id="topfade"></div>
 <header>
   <a class="round glass" href="./chat.html" aria-label="채팅으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
   <div id="who">
@@ -130,9 +141,10 @@ h2.h:first-child{margin-top:4px}
 </header>
 
 <main id="scroll">
-  <div class="chips" id="chips"></div>
+  <h1 class="hero-h">이렇게 시켜 보세요</h1>
+  <p class="hero-sub">카드를 누르면 채팅으로 넘어가 바로 시켜요.</p>
   <div id="items"></div>
-  <p class="foot">시작을 누르면 채팅으로 넘어가서 바로 물어봐요.</p>
+  <p class="foot">여기 없는 일도 채팅에서 편하게 말하면 돼요.</p>
 </main>
 
 <footer>
@@ -398,52 +410,39 @@ applyTheme();
 
 
 const st = $('st');
+st.textContent = '';
 const ITEMS = [
-  { e: '🖥️', t: '맥 상태 확인해 드릴게요', d: '깨어 있는지, 배터리는 얼마인지, 마지막 확인 시간까지 알려 드려요.', ask: '맥 지금 깨어 있어? 배터리랑 마지막 확인 시간도 알려줘', tags: ['추천', '확인'] },
-  { e: '🗂️', t: '다운로드 폴더 정리해 드릴게요', d: '받아 둔 설치 파일과 오래된 파일을 종류별로 모아 정리해요.', ask: '맥 다운로드 폴더 정리해 줘', tags: ['추천', '정리'] },
-  { e: '🧹', t: '바탕화면 정리해 드릴게요', d: '바탕화면에 쌓인 파일을 폴더로 나눠 한눈에 보이게 해요.', ask: '맥 바탕화면 정리해 줘', tags: ['정리'] },
-  { e: '🐘', t: '큰 파일 찾아 드릴게요', d: '1GB 넘는 파일처럼 용량을 많이 먹는 파일을 찾아 드려요.', ask: '맥에서 1GB 넘는 큰 파일 찾아줘', tags: ['정리', '확인'] },
-  { e: '🔋', t: '배터리 상태 보여 드릴게요', d: '잔량과 충전 중인지, 얼마나 더 쓸 수 있는지 알려 드려요.', ask: '맥 배터리 상태 알려줘', tags: ['추천', '확인'] },
-  { e: '📸', t: '화면 캡처해서 보여 드릴게요', d: '맥 화면을 지금 찍어서 사진으로 보내 드려요.', ask: '맥 화면 캡처해서 보여줘', tags: ['추천', '만들기'] },
-  { e: '📁', t: '오늘 만든 파일 모아 드릴게요', d: '오늘 만들거나 고친 파일만 골라서 목록으로 보여 드려요.', ask: '오늘 만든 파일들 모아서 보여줘', tags: ['만들기', '확인'] },
-  { e: '💾', t: '맥 저장 공간 확인해 드릴게요', d: '남은 공간이 얼마인지, 무엇이 공간을 차지하는지 알려 드려요.', ask: '맥 저장 공간 얼마나 남았어?', tags: ['추천', '확인'] }
+  { e: '📝', t: '파일 만들기', ask: '바탕화면에 오늘 할 일 파일 만들어 줘', d: '바탕화면에 오늘 할 일을 적은 텍스트 파일을 만들어요.' },
+  { e: '✍️', t: '메모 이어쓰기', ask: '맥 메모 파일에 오늘 한 일 이어서 써 줘', d: '적어 둔 메모 파일 끝에 오늘 한 일을 이어서 써요.' },
+  { e: '🖥️', t: '맥 상태 보기', ask: '맥 지금 깨어 있어? 배터리랑 마지막 확인 시간도 알려줘', d: '깨어 있는지, 배터리와 마지막 확인 시간을 알려줘요.' },
+  { e: '⏰', t: '맥 깨우기', ask: '맥 좀 깨워 줘', d: '자고 있는 맥을 깨워서 일할 준비를 시켜요.' },
+  { e: '🧹', t: '다운로드 폴더 정리', ask: '맥 다운로드 폴더 정리해 줘', d: '받아 둔 파일을 종류별로 모아 정리해요.' },
+  { e: '📸', t: '화면 캡처', ask: '맥 화면 캡처해서 보여 줘', d: '지금 맥 화면을 찍어서 보여 줘요.' },
+  { e: '🐘', t: '큰 파일 찾기', ask: '맥에서 1GB 넘는 큰 파일 찾아줘', d: '용량을 많이 먹는 1GB 넘는 파일을 찾아줘요.' },
+  { e: '💾', t: '저장 공간 확인', ask: '맥 저장 공간 확인해 줘', d: '남은 공간이 얼마인지 확인해요.' }
 ];
-const CHIPS = [['추천', '✨'], ['정리', '🧺'], ['확인', '🔍'], ['만들기', '🛠️']];
-let cat = '추천';
 
-function drawChips(){
-  const box = $('chips'); box.innerHTML = '';
-  CHIPS.forEach(([k, em]) => {
-    const b = document.createElement('button');
-    b.className = k === cat ? 'on' : '';
-    b.innerHTML = '<span>' + em + '</span>' + k;
-    b.onclick = () => { cat = k; drawChips(); drawItems(); };
-    box.appendChild(b);
-  });
+function chatLink(ask){
+  // chat.html 은 지금 ?ask= 만 읽어서, ?q= 와 함께 &ask= 도 붙여 바로 시켜지게 한다.
+  const q = encodeURIComponent(ask);
+  return './chat.html?q=' + q + '&ask=' + q;
 }
 function drawItems(){
   const box = $('items'); box.innerHTML = '';
-  const list = ITEMS.filter(it => it.tags.indexOf(cat) >= 0);
-  list.forEach(it => {
-    const c = document.createElement('div');
-    c.className = 'ex';
-    c.innerHTML = '<span class="em">' + it.e + '</span>' +
-      '<div class="txt"><b>' + esc(it.t) + '</b><p>' + esc(it.d) + '</p>' +
-      '<button class="btn">시작</button></div>';
-    c.querySelector('button').onclick = () => {
-      location.href = './chat.html?ask=' + encodeURIComponent(it.ask);
-    };
-    box.appendChild(c);
+  ITEMS.forEach(it => {
+    const a = document.createElement('a');
+    a.className = 'ex';
+    a.href = chatLink(it.ask);
+    a.setAttribute('aria-label', it.t + ' · ' + it.ask);
+    a.innerHTML = '<span class="em">' + it.e + '</span>' +
+      '<span class="txt"><b>' + esc(it.t) + '</b>' +
+      '<span class="ask">“' + esc(it.ask) + '”</span>' +
+      '<p>' + esc(it.d) + '</p>' +
+      '<span class="go">채팅으로 <span aria-hidden="true">›</span></span></span>';
+    box.appendChild(a);
   });
-  if (!list.length){
-    const e = document.createElement('div');
-    e.className = 'card';
-    e.textContent = '여기에 아직 할 일이 없어요.';
-    box.appendChild(e);
-  }
 }
-st.textContent = '';
-drawChips(); drawItems();
+drawItems();
 </script>
 </body>
 </html>
