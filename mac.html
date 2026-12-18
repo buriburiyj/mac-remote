@@ -317,7 +317,7 @@ function curShape(){ return cfg.shape == null ? autoShape(cfg.name) : cfg.shape;
 // 눈: 사진 실측 비율 — 좌우 중심 간격 15.5, 세로 타원 8x15
 const EYE = {g:15.2, rx:4.5, ry:8.0};
 
-function charSVG(si, color, eyesCls, matIndex){
+function charParts(si, color, matIndex){
   const s = SHAPES[si] || SHAPES[0], id = 'g' + (++gid);
   const P = (MATS[matIndex|0] || MATS[0]).paint(id, color);
   const D = s.d, sw = s.w, hx = s.hl[0], hy = s.hl[1], ex = s.e[0], ey = s.e[1], gp = EYE.g;
@@ -332,21 +332,26 @@ function charSVG(si, color, eyesCls, matIndex){
     '<path d="' + D + '" fill="none" stroke="#000000" stroke-width="4" stroke-linejoin="round" opacity=".10"/>' +
     '<ellipse cx="' + hx + '" cy="' + hy + '" rx="16" ry="10" fill="url(#' + id + 'hl)" transform="rotate(-22 ' + hx + ' ' + hy + ')"/>' +
     over + gloss;
-  return '<svg viewBox="0 0 100 100"><defs>' + P.defs + (P.over ? P.over.defs : '') +
+  const defs = P.defs + (P.over ? P.over.defs : '') +
       rgDef(id + 'sh', 54, 96, 52, [[0, '#000000', .07], [.55, '#000000', .02], [1, '#000000', 0]]) +
       rgDef(id + 'hl', hx, hy, 17, [[0, '#ffffff', .34], [.55, '#ffffff', .12], [1, '#ffffff', 0]]) +
-      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath></defs>' +
-    (P.back || '') + fuzz +
+      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath>';
+  const art = (P.back || '') + fuzz +
     (P.op ? '<g opacity="' + P.op + '">' + body + '</g>' : body) +
-    '<g clip-path="url(#' + clip + ')">' + inside + '</g>' +
-    '<g class="' + (eyesCls || '') + '">' +
+    '<g clip-path="url(#' + clip + ')">' + inside + '</g>';
+  const eyes =
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex - gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
-      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
-    '</g></svg>';
+      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>';
+  return {defs: defs, art: art, eyes: eyes};
+}
+function charSVG(si, color, eyesCls, matIndex){
+  const p = charParts(si, color, matIndex);
+  return '<svg viewBox="0 0 100 100"><defs>' + p.defs + '</defs>' + p.art +
+    '<g class="' + (eyesCls || '') + '">' + p.eyes + '</g></svg>';
 }
 
 
