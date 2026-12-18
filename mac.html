@@ -119,6 +119,18 @@ h2.h:first-child{margin-top:4px}
 .sheet .kv span:last-child{text-align:right;word-break:break-all}
 .msg{font-size:14px;color:var(--sub);text-align:center;margin-top:10px;min-height:1.2em;line-height:1.4}
 .msg.err{color:var(--warn)}
+.prog{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pstep{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:11px;background:rgba(255,255,255,.06);color:var(--sub);font-size:14px;font-weight:700}
+.pstep.done{color:var(--ok);background:rgba(45,203,139,.14)}
+.pstep.now{color:var(--accent);background:rgba(255,138,31,.14)}
+.pstep small{font-weight:500;font-size:12px}
+.arrow{color:#5c5d63}
+.pnote{text-align:center;margin-top:7px;color:var(--sub);font-size:13px;line-height:1.45}
+.setup{background:var(--card);border-radius:18px;padding:2px 16px 14px;margin:12px 0 0;font-size:14px;color:var(--sub)}
+.setup summary{padding:12px 0;font-size:15px;font-weight:700;color:var(--text);cursor:pointer}
+.setup p{margin:0 0 8px;line-height:1.45}
+.setup input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:#0f1013;color:var(--text);font-size:16px;padding:0 12px;margin:6px 0;outline:0;font-family:inherit}
+.setup .btn{margin-top:8px}
 </style>
 </head>
 <body>
@@ -148,6 +160,14 @@ h2.h:first-child{margin-top:4px}
     <button class="btn danger" id="sleep" data-cmd="재워">지금 재우기</button>
   </div>
   <div id="cmdmsg" class="msg"></div>
+  <details id="ghset" class="setup" hidden>
+    <summary>명령 보내기 설정 (처음 한 번)</summary>
+    <p>옛 리모컨과 같은 값(저장소·이슈 번호·토큰)을 이 기기에 저장해요.</p>
+    <input id="ghRepo" placeholder="아이디/mac-doorbell" autocapitalize="off" autocomplete="off">
+    <input id="ghIssue" placeholder="이슈 번호 (1)" inputmode="numeric">
+    <input id="ghToken" type="password" placeholder="github_pat_... (폰용 토큰)" autocomplete="off">
+    <button type="button" class="btn small" id="ghSave">저장</button>
+  </details>
   <p class="foot">완전히 꺼진 맥은 원격으로 못 켜요.<br>깨우기는 잠들어 있는 맥에만 통해요.</p>
 </main>
 
@@ -317,7 +337,7 @@ function curShape(){ return cfg.shape == null ? autoShape(cfg.name) : cfg.shape;
 // 눈: 사진 실측 비율 — 좌우 중심 간격 15.5, 세로 타원 8x15
 const EYE = {g:15.2, rx:4.5, ry:8.0};
 
-function charSVG(si, color, eyesCls, matIndex){
+function charParts(si, color, matIndex){
   const s = SHAPES[si] || SHAPES[0], id = 'g' + (++gid);
   const P = (MATS[matIndex|0] || MATS[0]).paint(id, color);
   const D = s.d, sw = s.w, hx = s.hl[0], hy = s.hl[1], ex = s.e[0], ey = s.e[1], gp = EYE.g;
@@ -332,21 +352,26 @@ function charSVG(si, color, eyesCls, matIndex){
     '<path d="' + D + '" fill="none" stroke="#000000" stroke-width="4" stroke-linejoin="round" opacity=".10"/>' +
     '<ellipse cx="' + hx + '" cy="' + hy + '" rx="16" ry="10" fill="url(#' + id + 'hl)" transform="rotate(-22 ' + hx + ' ' + hy + ')"/>' +
     over + gloss;
-  return '<svg viewBox="0 0 100 100"><defs>' + P.defs + (P.over ? P.over.defs : '') +
+  const defs = P.defs + (P.over ? P.over.defs : '') +
       rgDef(id + 'sh', 54, 96, 52, [[0, '#000000', .07], [.55, '#000000', .02], [1, '#000000', 0]]) +
       rgDef(id + 'hl', hx, hy, 17, [[0, '#ffffff', .34], [.55, '#ffffff', .12], [1, '#ffffff', 0]]) +
-      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath></defs>' +
-    (P.back || '') + fuzz +
+      '<clipPath id="' + clip + '"><path d="' + D + '" transform="translate(50 50) scale(1.075) translate(-50 -50)"/></clipPath>';
+  const art = (P.back || '') + fuzz +
     (P.op ? '<g opacity="' + P.op + '">' + body + '</g>' : body) +
-    '<g clip-path="url(#' + clip + ')">' + inside + '</g>' +
-    '<g class="' + (eyesCls || '') + '">' +
+    '<g clip-path="url(#' + clip + ')">' + inside + '</g>';
+  const eyes =
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + (ey + 1.4) + '" rx="' + (EYE.rx + 1.3) + '" ry="' + (EYE.ry + 1.5) + '" fill="#000000" opacity=".12"/>' +
       '<ellipse cx="' + (ex - gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex + gp/2) + '" cy="' + ey + '" rx="' + EYE.rx + '" ry="' + EYE.ry + '" fill="#121214"/>' +
       '<ellipse cx="' + (ex - gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
-      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>' +
-    '</g></svg>';
+      '<ellipse cx="' + (ex + gp/2 - 1.4) + '" cy="' + (ey - 3.2) + '" rx="1.4" ry="2.4" fill="#ffffff" opacity=".9"/>';
+  return {defs: defs, art: art, eyes: eyes};
+}
+function charSVG(si, color, eyesCls, matIndex){
+  const p = charParts(si, color, matIndex);
+  return '<svg viewBox="0 0 100 100"><defs>' + p.defs + '</defs>' + p.art +
+    '<g class="' + (eyesCls || '') + '">' + p.eyes + '</g></svg>';
 }
 
 
@@ -438,14 +463,20 @@ function readBattery(v){
 }
 function parseRecent(v){
   if (!v) return [];
-  if (typeof v === 'string') return v.split(/\n+/).filter(Boolean).slice(0, 5).map(x => ({ x }));
-  if (!Array.isArray(v)) return [];
-  return v.slice(0, 5).map(r => {
+  let arr;
+  if (typeof v === 'string') arr = v.split(/\n+/).filter(Boolean).map(x => ({ x }));
+  else if (Array.isArray(v)) arr = v.map(r => {
     if (typeof r === 'string') return { x: r };
-    const raw = r.time || r.at || r.when || '';
+    const raw = r.at || r.time || r.when || '';
     const ms = toMs(raw);
-    return { t: ms ? stamp(ms) : String(raw || ''), x: r.text || r.label || r.body || r.event || r.name || '' };
+    return { ms: ms || 0, t: ms ? stamp(ms) : String(raw || ''), x: r.text || r.label || r.body || r.event || r.name || '' };
   }).filter(r => r.x);
+  else return [];
+  // 서버가 오래된 순으로 줘도 화면에는 항상 최신 기록이 위에 오게 다시 정렬한다(시각이 같거나 없으면 원래 순서 유지).
+  return arr.map((r, i) => ({ r, i }))
+    .sort((a, b) => ((b.r.ms || 0) - (a.r.ms || 0)) || (a.i - b.i))
+    .slice(0, 5)
+    .map(o => { const r = o.r; delete r.ms; return r; });
 }
 function norm(d){
   if (!d || typeof d !== 'object') return null;
@@ -605,46 +636,166 @@ function askPw(title, desc, retry){
   setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
 }
 
-async function cmd(c){
-  if (!cfg.pw){ cmdMsg(''); askPw('비밀번호가 필요해요', '한 번 넣으면 이 기기에 저장돼요.', () => cmd(c)); return; }
+/* ── 명령 보내기 — index.html(옛 리모컨)과 같은 방식 ─────────────────────
+   폰에 저장된 값(localStorage.repo / issue / token)으로 mac-doorbell 이슈 #1에
+   명령 댓글을 직접 남긴다. 누르면 "보냄 → 맥이 받음(최대 10분)" 진행을 보여 주고,
+   맥이 받을 때까지(이슈 #1 본문의 '마지막 확인'·'최근'이 바뀔 때까지) 기다린다. */
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function ghCfg(){ return { repo: String(lsGet('repo','')).trim(), issue: String(lsGet('issue','1')).trim() || '1', token: String(lsGet('token','')).trim() }; }
+function ghReady(){ const c = ghCfg(); return !!(c.repo && c.token); }
+function ghHeaders(g, json){
+  const h = { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json' };
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+async function ghIssueBody(g){
+  const r = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.repo) + '/issues/' + encodeURIComponent(g.issue), { headers: ghHeaders(g), cache: 'no-store' });
+  if (!r.ok){ const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  const j = await r.json();
+  return String(j && j.body || '');
+}
+async function ghPostComment(g, cmd){
+  const r = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.repo) + '/issues/' + encodeURIComponent(g.issue) + '/comments', {
+    method: 'POST', cache: 'no-store', headers: ghHeaders(g, true), body: JSON.stringify({ body: cmd })
+  });
+  if (!r.ok){
+    let m = ''; try { m = (await r.json()).message || ''; } catch(e){}
+    const e = new Error('GitHub ' + r.status + (m ? ' · ' + m : '')); e.status = r.status; throw e;
+  }
+  return r.json();
+}
+function syncGhSetup(open){
+  const box = $('ghset'); if (!box) return;
+  const g = ghCfg();
+  box.hidden = ghReady() && !open;
+  if (open) box.open = true;
+  $('ghRepo').value = g.repo;
+  $('ghIssue').value = g.issue;
+}
+$('ghSave').addEventListener('click', () => {
+  lsSet('repo', $('ghRepo').value.trim());
+  lsSet('issue', $('ghIssue').value.trim() || '1');
+  const t = $('ghToken').value.trim();
+  if (t) lsSet('token', t);
+  $('ghToken').value = '';
+  syncGhSetup(false);
+  cmdMsg(ghReady() ? '저장했어요. 이제 버튼을 누르면 명령이 가요.' : '저장소와 토큰을 모두 넣어 주세요.', !ghReady());
+});
+
+let sending = null, sleepTimer = null;
+function setCmdsBusy(on){ document.querySelectorAll('[data-cmd]').forEach(b => { b.disabled = !!on; }); }
+function progHtml(phase){
+  const sent = phase !== 'sending';
+  const got = phase === 'got';
+  return '<div class="prog">' +
+    '<span class="pstep ' + (sent ? 'done' : 'now') + '">' + (sent ? '✓' : '…') + ' 보냄</span>' +
+    '<span class="arrow">→</span>' +
+    '<span class="pstep ' + (got ? 'done' : (sent ? 'now' : '')) + '">' + (got ? '✓' : (sent ? '…' : '')) + ' 맥이 받음' + (got ? '' : (sent ? '<small>(최대 10분)</small>' : '')) + '</span>' +
+    '</div>';
+}
+function cmdProg(phase, note){
+  const el = $('cmdmsg'); if (!el) return;
+  el.className = 'msg';
+  el.innerHTML = progHtml(phase) + (note ? '<div class="pnote">' + esc(note) + '</div>' : '');
+}
+function bodyLine(body, label){
+  const m = String(body || '').match(new RegExp('^\\s*' + label + '\\s*[:：]\\s*(.*)$', 'm'));
+  return m ? m[1].trim() : '';
+}
+function recentHasCmd(recent, cmd){
+  const w = String(cmd || '').split(/\s+/)[0];
+  if (!recent) return false;
+  if (w === '재워') return /재워|재움/.test(recent);
+  if (w === '깨워') return /깨워|깨움/.test(recent);
+  return w ? recent.indexOf(w) !== -1 : false;
+}
+function receivedByBody(body, my){
+  const recent = bodyLine(body, '최근');
+  if (recent && recent !== my.baseRecent && recentHasCmd(recent, my.cmd)) return true;
+  const last = bodyLine(body, '마지막\\s*확인');
+  return !!(my.baseLast && last && last !== my.baseLast);
+}
+async function sendCommand(c){
+  if (sending) return; // 보내는 중에는 같은 버튼을 다시 눌러도 무시
+  if (!ghReady()){
+    syncGhSetup(true);
+    cmdMsg('명령을 보내는 설정(저장소·토큰)을 먼저 저장해 주세요.', true);
+    toast('아래 설정을 먼저 저장해 주세요');
+    return;
+  }
+  const my = { cmd: c, g: ghCfg(), timer: null, checking: false, baseLast: '', baseRecent: '' };
+  sending = my;
+  setCmdsBusy(true);
+  cmdProg('sending');
   try {
-    const r = await fetch(API + '/mac/command', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
-      body: JSON.stringify({ cmd: c, command: c })
-    });
-    if (r.status === 401){
-      cmdMsg('비밀번호가 맞지 않아요', true);
-      askPw('비밀번호가 맞지 않아요', '다시 넣으면 방금 누른 걸 바로 보내 드릴게요.', () => cmd(c));
-      return;
-    }
-    if (r.status === 429){ cmdMsg('지금은 잠깐 막혔어요. 조금 뒤 다시', true); toast('지금은 잠깐 막혔어요. 조금 뒤 다시'); return; }
-    if (r.status === 503){
-      const d = await r.json().catch(() => ({}));
-      cmdMsg(d.message || d.error || '맥에 명령을 남길 수 없어요(GitHub 토큰 미설정).', true);
-      toast('맥에 명령을 남기지 못했어요');
-      return;
-    }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    cmdMsg('"' + c + '" 보냈어요. 맥이 확인하면 적용돼요.');
-    toast('"' + c + '" 보냈어요');
-    setTimeout(() => load(false), 1600);
+    let base = '';
+    try { base = await ghIssueBody(my.g); } catch(e){ base = ''; }
+    my.baseLast = bodyLine(base, '마지막\\s*확인');
+    my.baseRecent = bodyLine(base, '최근');
+    await ghPostComment(my.g, c);
+    if (sending !== my) return;
+    cmdProg('sent');
+    toast('"' + c + '" 보냄');
+    setTimeout(() => load(false), 1200);
+    startWaitReceived(my);
   } catch (e) {
-    cmdMsg('보내지 못했어요. 잠시 뒤 다시', true);
-    toast('보내지 못했어요. 잠시 뒤 다시');
+    finishSend(my, 'error', e);
   }
 }
+function startWaitReceived(my){
+  const deadline = Date.now() + 10 * 60000;
+  const tick = async () => {
+    if (sending !== my) return;
+    if (Date.now() > deadline){ finishSend(my, 'timeout'); return; }
+    if (my.checking) return;
+    my.checking = true;
+    try {
+      const body = await ghIssueBody(my.g);
+      if (sending === my && receivedByBody(body, my)) finishSend(my, 'got');
+    } catch(e) { /* 다음 차례에 다시 확인 */ }
+    finally { my.checking = false; }
+  };
+  my.timer = setInterval(tick, 15000);
+  setTimeout(tick, 4000);
+}
+function finishSend(my, how, err){
+  if (sending !== my) return;
+  if (my.timer){ clearInterval(my.timer); my.timer = null; }
+  sending = null;
+  setCmdsBusy(false);
+  if (how === 'got'){
+    cmdProg('got', '"' + my.cmd + '" 맥이 받음 ✓');
+    toast('맥이 받았어요');
+    load(false);
+    return;
+  }
+  if (how === 'timeout'){
+    cmdMsg('"' + my.cmd + '" 보냄 — 아직 맥이 받지 않았어요. 맥이 꺼져 있을 수 있어요.', true);
+    load(false);
+    return;
+  }
+  if (err && (err.status === 401 || err.status === 403)) syncGhSetup(true);
+  cmdMsg('보내지 못했어요: ' + (err && err.message ? err.message : '잠시 뒤 다시'), true);
+  toast('보내지 못했어요');
+}
 document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
+  if (sending) return;
   const c = b.dataset.cmd;
-  if (c !== '재워') return cmd(c);
+  if (c !== '재워') return sendCommand(c);
   const btn = $('sleep');
   const now = Date.now();
-  if (sleepArmed && now - sleepArmed < 4000){ sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기'; cmd('재워'); }
-  else {
+  if (sleepArmed && now - sleepArmed < 4000){
+    sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기';
+    sendCommand('재워');
+  } else {
     sleepArmed = now; btn.classList.add('arm'); btn.textContent = '한 번 더 누르면 재워요';
-    setTimeout(() => { if (Date.now() - sleepArmed >= 3900){ sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기'; } }, 4100);
+    clearTimeout(sleepTimer);
+    sleepTimer = setTimeout(() => { if (Date.now() - sleepArmed >= 3900){ sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기'; } }, 4100);
   }
 }));
+syncGhSetup(!ghReady());
+if (!ghReady()) cmdMsg('명령을 보내려면 아래 설정에 저장소와 토큰을 저장해 주세요.');
 $('refresh').addEventListener('click', () => { toast('다시 확인하는 중'); load(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state !== 'soon') load(false); });
 load(false);
