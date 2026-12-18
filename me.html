@@ -15,16 +15,16 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 button,a{font-family:inherit;cursor:pointer;text-decoration:none}
 [hidden]{display:none!important}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.08)}
-header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 4px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 header>*{pointer-events:auto}
 .round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);padding:0}
 .round:active{background:rgba(70,71,78,.8)}
 #who{display:flex;flex-direction:column;align-items:center}
-#avatar{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.4);border:0;padding:0}
+#avatar{width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);border:0;padding:0}
 #avatar svg{width:54px;height:54px}
 .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-#tag{margin-top:-8px;padding:4px 12px 5px;border-radius:14px;text-align:center;font-size:15px;font-weight:700;line-height:1.25}
+#tag{margin-top:-10px;padding:5px 15px 6px;border-radius:16px;text-align:center;font-size:15.5px;font-weight:700;line-height:1.2;min-width:64px;position:relative;z-index:1}
 #tag small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
 #tag small:empty{display:none}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 76px) 14px 16px}
@@ -55,13 +55,13 @@ h2.h:first-child{margin-top:4px}
 .soon .btn{margin-top:14px}
 .acts{display:flex;flex-direction:column;gap:9px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{width:100%;min-height:54px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+.btn{width:100%;min-height:54px;border-radius:27px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
 .btn:active{transform:scale(.985)}
 .btn.primary{background:var(--accent);color:var(--on-accent);border:0}
 .btn.go{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.16);color:var(--accent)}
 .btn.danger{color:var(--warn);border-color:rgba(255,110,110,.3);background:rgba(255,110,110,.08)}
 .btn.danger.arm{background:rgba(255,110,110,.2);border-color:rgba(255,110,110,.6)}
-.btn.small{min-height:44px;font-size:16px;border-radius:14px;width:auto;padding:0 18px;margin:0 auto}
+.btn.small{min-height:44px;font-size:16px;border-radius:22px;width:auto;padding:0 18px;margin:0 auto}
 .btn[disabled]{opacity:.5}
 .foot{color:var(--sub);font-size:13px;line-height:1.5;margin:14px 6px 4px;text-align:center}
 .skel{height:88px;border-radius:14px;background:linear-gradient(90deg,#232428,#2c2d32,#232428);background-size:200% 100%;animation:sk 1.2s linear infinite}
@@ -102,7 +102,7 @@ h2.h:first-child{margin-top:4px}
 .ex b{display:block;font-size:17px;line-height:1.35;margin-bottom:5px}
 .ex p{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:1.45}
 .ex .btn{min-height:44px;font-size:16px;border-radius:13px;width:auto;padding:0 16px;margin:0;align-self:flex-start;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.16);color:var(--accent)}
-#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:82%;text-align:center}
+#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(30,31,35,.95);padding:12px 18px;border-radius:16px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:82%;text-align:center}
 #toast.show{opacity:1}
 #sbg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
 #sbg.show{opacity:1;pointer-events:auto}
@@ -120,13 +120,13 @@ h2.h:first-child{margin-top:4px}
 .msg.err{color:var(--warn)}
 
 /* 기억 · 예약 */
-.seg{display:flex;gap:6px;margin:2px 0 4px;background:var(--card);border-radius:22px;padding:5px}
-.seg button{flex:1;min-height:44px;border:0;border-radius:18px;background:none;color:var(--sub);font-size:15px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}
-.seg button.on{background:var(--accent);color:var(--on-accent)}
+.seg{display:flex;gap:6px;margin:2px 0 4px;background:var(--card);border-radius:18px;padding:5px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:13px;background:none;color:var(--sub);font-size:15px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px}
+.seg button.on{background:#3f4046;color:var(--text)}
 .addc{background:var(--card);border-radius:22px;padding:12px;margin:0 0 10px;display:flex;flex-direction:column;gap:9px}
 .addc input,.gin{width:100%;height:50px;border-radius:14px;border:0;background:rgba(255,255,255,.06);color:var(--text);font-size:16px;font-family:inherit;padding:0 14px;outline:0}
 .addc input::placeholder,.gin::placeholder{color:#6f7076}
-.addc .btn{min-height:48px;border-radius:14px;font-size:16px;margin:0}
+.addc .btn{min-height:48px;border-radius:24px;font-size:16px;margin:0}
 .mrow{display:flex;align-items:flex-start;gap:10px;background:var(--card);border-radius:20px;padding:13px 14px;margin:0 0 8px}
 .mrow .mtx{flex:1;min-width:0;font-size:16px;line-height:1.4;word-break:break-word;padding-top:3px}
 .mrow .mtx small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
@@ -144,7 +144,7 @@ h2.h:first-child{margin-top:4px}
 .srow .sf .xbtn{min-height:44px;border-radius:13px;font-size:14px;padding:0 16px}
 
 /* ── 나의 캐릭터 · 꾸미기 · 설정 ─────────────────────────── */
-.titlepill{height:40px;margin-top:2px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:700;color:var(--text);letter-spacing:.02em}
+.titlepill{height:44px;padding:0 15px;border-radius:22px;display:flex;align-items:center;font-size:15px;font-weight:700;color:var(--text);letter-spacing:.02em}
 .hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:2px 0 4px}
 .hero .halo{position:absolute;top:2px;left:50%;width:236px;height:236px;margin-left:-118px;border-radius:50%;pointer-events:none}
 .hero .bigchar{position:relative;width:156px;height:156px;display:grid;place-items:center;filter:drop-shadow(0 16px 22px rgba(0,0,0,.42))}
