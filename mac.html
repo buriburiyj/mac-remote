@@ -820,6 +820,9 @@ document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click',
     sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기';
     sendCommand('재워');
   } else {
+    // 자동 개발이 켜져 있으면 먼저 끌지 묻는다. 취소하면 평소처럼 두 번 눌러 재운다.
+    const devOn = document.querySelector('[data-dev="켜짐"]').classList.contains('on');
+    if (devOn && confirm('자동 개발이 켜져 있어요. 먼저 "개발 꺼"를 보낼까요?')) return sendCommand('개발 꺼');
     sleepArmed = now; btn.classList.add('arm'); btn.textContent = '한 번 더 누르면 재워요';
     clearTimeout(sleepTimer);
     sleepTimer = setTimeout(() => { if (Date.now() - sleepArmed >= 3900){ sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기'; } }, 4100);
