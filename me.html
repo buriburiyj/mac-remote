@@ -1030,7 +1030,7 @@ function renderSchedules(nowKst){
       '<span class="idx">' + (i + 1) + '번</span></div>' +
       '<div class="stx">' + esc(s.text) + '</div>' +
       (nr ? '<div class="sn">다음 실행 ' + esc(nr) + '</div>' : '') +
-      '<div class="sf"><button class="xbtn" type="button">취소</button></div>';
+      '<div class="sf"><button class="xbtn" type="button">지우기</button></div>';
     row.querySelector('.xbtn').onclick = () => cancelSchedule(s);
     box.appendChild(row);
   });
@@ -1066,7 +1066,7 @@ async function cancelSchedule(s){
   const d = await chatCmd('예약 취소 ' + (idx + 1));
   if (d.auth){ gate($('schList'), '저장된 비밀번호가 맞지 않아요.', () => loadSchedules(true)); return; }
   if (d.error){ toast(d.error); return; }
-  toast(d.reply || '취소했어요');
+  toast(d.reply || '지웠어요');
   loadSchedules();
 }
 
