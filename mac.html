@@ -592,6 +592,7 @@ function cmdMsg(text, bad){
   const el = $('cmdmsg'); if (!el) return;
   el.className = 'msg' + (bad ? ' err' : '');
   el.textContent = text || '';
+  try { el.scrollIntoView({ block: 'nearest' }); } catch(e){}
 }
 // 비밀번호 입력 창: 없거나 틀렸을 때 #soon 자리에 입력칸을 띄운다.
 function askPw(title, desc, retry){
@@ -698,6 +699,7 @@ function cmdProg(phase, note){
   const el = $('cmdmsg'); if (!el) return;
   el.className = 'msg';
   el.innerHTML = progHtml(phase) + (note ? '<div class="pnote">' + esc(note) + '</div>' : '');
+  try { el.scrollIntoView({ block: 'nearest' }); } catch(e){}
 }
 function bodyLine(body, label){
   const m = String(body || '').match(new RegExp('^\\s*' + label + '\\s*[:：]\\s*(.*)$', 'm'));
