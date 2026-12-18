@@ -575,7 +575,7 @@ function typing(){
 }
 /* 캐릭터 상태: 대기 중 / 생각 중... / 작업 중(노트북 앞) / 완료 / 오류 / 맥 자는 중
    색은 앱 강조색을 그대로 쓰고, 법춤·오류 상태에서만 빨강으로 바뀐다. */
-let charSig = '', chatErrAt = 0, macAsleep = false, macBlocked = false;
+let charSig = '', chatErrAt = 0, macAsleep = false, macBlocked = false, booting = false;
 function charState(){
   const active = TASKS.filter(t => !t.done);
   const newest = TASKS[0];
@@ -585,6 +585,7 @@ function charState(){
     || (/^(오류|정지)$/.test(last) && fresh(newest.doneAt, 60000));
   if (active.length) return {mode: 'work', text: active[0].text, bad: bad};
   if (pending > 0) return {mode: 'think', text: '생각 중...', bad: bad};
+  if (booting) return {mode: 'think', text: '준비 중...', bad: bad};
   if (fresh(chatErrAt, 8000) || (last === '오류' && fresh(newest.doneAt, 60000))) return {mode: 'error', text: '오류', bad: true};
   if (last === '완료' && fresh(newest.doneAt, 6000)) return {mode: 'done', text: '완료', bad: bad};
   if (macAsleep) return {mode: 'sleep', text: '맥 자는 중', bad: bad};
@@ -1371,8 +1372,13 @@ function runAsk(){
   inp.value = t; grow(); upd(); forcedAsk = true; send();
 }
 async function boot(){
+  // show a "getting ready" state only when the first load is slow
+  const slow = setTimeout(() => { booting = true; applyChar(); }, 600);
   await loadHistory();
+  clearTimeout(slow);
+  booting = false;
   settleTasks();
+  applyChar();
   if (!cfg.pw) setTimeout(openSet, 400);
   else if (askQueue) setTimeout(runAsk, 400);
 }
