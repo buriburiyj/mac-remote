@@ -174,14 +174,6 @@ h2.h:first-child{margin-top:4px}
     <button class="btn danger" id="sleep" data-cmd="재워">지금 재우기</button>
   </div>
   <div id="cmdmsg" class="msg"></div>
-  <details id="ghset" class="setup" hidden>
-    <summary>명령 보내기 설정 (처음 한 번)</summary>
-    <p>옛 리모컨과 같은 값(저장소·이슈 번호·토큰)을 이 기기에 저장해요.</p>
-    <input id="ghRepo" placeholder="아이디/mac-doorbell" autocapitalize="off" autocomplete="off">
-    <input id="ghIssue" placeholder="이슈 번호 (1)" inputmode="numeric">
-    <input id="ghToken" type="password" placeholder="github_pat_... (폰용 토큰)" autocomplete="off">
-    <button type="button" class="btn small" id="ghSave">저장</button>
-  </details>
   <p class="foot">완전히 꺼진 맥은 원격으로 못 켜요.<br>깨우기는 잠들어 있는 맥에만 통해요.</p>
 </main>
 
@@ -492,10 +484,13 @@ function parseRecent(v){
     .slice(0, 5)
     .map(o => { const r = o.r; delete r.ms; return r; });
 }
+function freshStatus(d){ return d && d.stale === false && d.status && d.status.state ? d.status : null; }
 function norm(d){
   if (!d || typeof d !== 'object') return null;
   if (Array.isArray(d)) d = d[0] || {};
   if (d.mac && typeof d.mac === 'object') d = d.mac;
+  // 초인종이 Worker 에 보낸 status 가 15분 안의 것이면 먼저 쓰고, 아니면 예전 필드를 쓴다.
+  if (d.status && typeof d.status === 'object') d = freshStatus(d) || Object.assign({}, d, { status: null });
   const s = (pickNum(d.awake) != null ? d.awake : (d.is_awake != null ? d.is_awake : null));
   let awake = null;
   if (typeof s === 'boolean') awake = s;
@@ -561,7 +556,6 @@ function render(){
 }
 
 async function load(manual){
-  loadDev();
   if (manual) soonBox.hidden = true;
   if (!cfg.pw){
     state = 'nopw'; st.textContent = '준비 중';
@@ -588,8 +582,10 @@ async function load(manual){
       soon('지금은 잠깐 막혔어요', '비밀번호를 여러 번 틀렸거나 요청이 많았어요. 조금 뒤에 다시 확인해 주세요.', '다시 확인');
       stopPoll(); return;
     }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
+    // GitHub 쪽이 실패해도 새 status 가 있으면 그것으로 보여 준다
+    const d = await r.json().catch(() => null);
+    if (!r.ok && !freshStatus(d)) throw new Error('HTTP ' + r.status);
+    showDev(d);
     data = norm(d) || {};
     state = 'ok';
     soonBox.hidden = true;
@@ -652,53 +648,9 @@ function askPw(title, desc, retry){
   setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
 }
 
-/* ── 명령 보내기 — index.html(옛 리모컨)과 같은 방식 ─────────────────────
-   폰에 저장된 값(localStorage.repo / issue / token)으로 mac-doorbell 이슈 #1에
-   명령 댓글을 직접 남긴다. 누르면 "보냄 → 맥이 받음(최대 10분)" 진행을 보여 주고,
-   맥이 받을 때까지(이슈 #1 본문의 '마지막 확인'·'최근'이 바뀔 때까지) 기다린다. */
-function lsGet(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } }
-function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
-function ghCfg(){ return { repo: String(lsGet('repo','')).trim(), issue: String(lsGet('issue','1')).trim() || '1', token: String(lsGet('token','')).trim() }; }
-function ghReady(){ const c = ghCfg(); return !!(c.repo && c.token); }
-function ghHeaders(g, json){
-  const h = { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json' };
-  if (json) h['Content-Type'] = 'application/json';
-  return h;
-}
-async function ghIssueBody(g){
-  const r = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.repo) + '/issues/' + encodeURIComponent(g.issue), { headers: ghHeaders(g), cache: 'no-store' });
-  if (!r.ok){ const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
-  const j = await r.json();
-  return String(j && j.body || '');
-}
-async function ghPostComment(g, cmd){
-  const r = await fetch('https://api.github.com/repos/' + encodeURIComponent(g.repo) + '/issues/' + encodeURIComponent(g.issue) + '/comments', {
-    method: 'POST', cache: 'no-store', headers: ghHeaders(g, true), body: JSON.stringify({ body: cmd })
-  });
-  if (!r.ok){
-    let m = ''; try { m = (await r.json()).message || ''; } catch(e){}
-    const e = new Error('GitHub ' + r.status + (m ? ' · ' + m : '')); e.status = r.status; throw e;
-  }
-  return r.json();
-}
-function syncGhSetup(open){
-  const box = $('ghset'); if (!box) return;
-  const g = ghCfg();
-  box.hidden = ghReady() && !open;
-  if (open) box.open = true;
-  $('ghRepo').value = g.repo;
-  $('ghIssue').value = g.issue;
-}
-$('ghSave').addEventListener('click', () => {
-  lsSet('repo', $('ghRepo').value.trim());
-  lsSet('issue', $('ghIssue').value.trim() || '1');
-  const t = $('ghToken').value.trim();
-  if (t) lsSet('token', t);
-  $('ghToken').value = '';
-  syncGhSetup(false);
-  cmdMsg(ghReady() ? '저장했어요. 이제 버튼을 누르면 명령이 가요.' : '저장소와 토큰을 모두 넣어 주세요.', !ghReady());
-});
-
+/* ── 명령 보내기 ─────────────────────────────────────────────────────
+   비밀번호만으로 Worker 의 /mac/command 에 {text} 를 남긴다. 누르면 "보냄 → 맥이 받음(최대 10분)"
+   진행을 보여 주고, 초인종이 status.last_cmd_id 로 알려 줄 때까지 기다린다. */
 let sending = null, sleepTimer = null;
 function setCmdsBusy(on){ document.querySelectorAll('[data-cmd]').forEach(b => { b.disabled = !!on; }); }
 function progHtml(phase){
@@ -716,55 +668,30 @@ function cmdProg(phase, note){
   el.innerHTML = progHtml(phase) + (note ? '<div class="pnote">' + esc(note) + '</div>' : '');
   try { el.scrollIntoView({ block: 'nearest' }); } catch(e){}
 }
-function bodyLine(body, label){
-  const m = String(body || '').match(new RegExp('^\\s*' + label + '\\s*[:：]\\s*(.*)$', 'm'));
-  return m ? m[1].trim() : '';
-}
-function recentHasCmd(recent, cmd){
-  const w = String(cmd || '').split(/\s+/)[0];
-  if (!recent) return false;
-  if (w === '재워') return /재워|재움/.test(recent);
-  if (w === '깨워') return /깨워|깨움/.test(recent);
-  return w ? recent.indexOf(w) !== -1 : false;
-}
-function receivedByBody(body, my){
-  const recent = bodyLine(body, '최근');
-  if (recent && recent !== my.baseRecent && recentHasCmd(recent, my.cmd)) return true;
-  const last = bodyLine(body, '마지막\\s*확인');
-  return !!(my.baseLast && last && last !== my.baseLast);
-}
-// 자동 개발 카드: 초인종이 이슈 #1 본문에 쓰는 "자동 개발: …" 한 줄을 읽는다.
-async function loadDev(){
-  let line = '', why = '명령 설정 필요';
-  if (ghReady()){
-    try {
-      line = bodyLine(await ghIssueBody(ghCfg()), '자동 개발');
-      why = '초인종 업데이트 필요';
-    } catch (e) { return; }
-  }
-  const m = line.match(/^(켜짐|밤만|꺼짐) · 남은 할 일 (\d+|\?)개 · (작업 중|쉬는 중)/);
+// 자동 개발 카드: 초인종이 status.dev 에 보내는 "밤만 · 남은 할 일 N개 · 쉬는 중" 을 읽는다.
+function showDev(d){
+  const st = freshStatus(d);
+  const m = String(st && st.dev || '').match(/^(켜짐|밤만|꺼짐) · 남은 할 일 (\d+|\?)개 · (작업 중|쉬는 중)/);
   document.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', !!m && b.dataset.dev === m[1]));
   $('devTodo').textContent = m ? (m[2] === '?' ? '확인 못 함' : m[2] + '개') : '–';
-  $('devWork').textContent = m ? m[3] : why;
+  $('devWork').textContent = m ? m[3] : '초인종 소식 없음';
+}
+function needPw(){
+  askPw('비밀번호가 필요해요', '한 번 넣으면 이 기기에 저장돼요.', null);
+  cmdMsg('명령을 보내려면 비밀번호를 먼저 넣어 주세요.', true);
 }
 async function sendCommand(c){
   if (sending) return; // 보내는 중에는 같은 버튼을 다시 눌러도 무시
-  if (!ghReady()){
-    syncGhSetup(true);
-    cmdMsg('명령을 보내는 설정(저장소·토큰)을 먼저 저장해 주세요.', true);
-    toast('아래 설정을 먼저 저장해 주세요');
-    return;
-  }
-  const my = { cmd: c, g: ghCfg(), timer: null, checking: false, baseLast: '', baseRecent: '' };
+  if (!cfg.pw) return needPw();
+  const my = { cmd: c, id: 0, timer: null, checking: false };
   sending = my;
   setCmdsBusy(true);
   cmdProg('sending');
   try {
-    let base = '';
-    try { base = await ghIssueBody(my.g); } catch(e){ base = ''; }
-    my.baseLast = bodyLine(base, '마지막\\s*확인');
-    my.baseRecent = bodyLine(base, '최근');
-    await ghPostComment(my.g, c);
+    const r = await fetch(API + '/mac/command', { method: 'POST', cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + cfg.pw, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: c }) });
+    if (!r.ok){ const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    my.id = (await r.json()).id;
     if (sending !== my) return;
     cmdProg('sent');
     toast('"' + c + '" 보냄');
@@ -782,8 +709,9 @@ function startWaitReceived(my){
     if (my.checking) return;
     my.checking = true;
     try {
-      const body = await ghIssueBody(my.g);
-      if (sending === my && receivedByBody(body, my)) finishSend(my, 'got');
+      const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+      const st = freshStatus(await r.json());
+      if (sending === my && st && st.last_cmd_id >= my.id) finishSend(my, 'got');
     } catch(e) { /* 다음 차례에 다시 확인 */ }
     finally { my.checking = false; }
   };
@@ -806,7 +734,7 @@ function finishSend(my, how, err){
     load(false);
     return;
   }
-  if (err && (err.status === 401 || err.status === 403)) syncGhSetup(true);
+  if (err && err.status === 401) return needPw();
   cmdMsg('보내지 못했어요: ' + (err && err.message ? err.message : '잠시 뒤 다시'), true);
   toast('보내지 못했어요');
 }
@@ -828,8 +756,6 @@ document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click',
     sleepTimer = setTimeout(() => { if (Date.now() - sleepArmed >= 3900){ sleepArmed = 0; btn.classList.remove('arm'); btn.textContent = '지금 재우기'; } }, 4100);
   }
 }));
-syncGhSetup(!ghReady());
-if (!ghReady()) cmdMsg('명령을 보내려면 아래 설정에 저장소와 토큰을 저장해 주세요.');
 $('refresh').addEventListener('click', () => { toast('다시 확인하는 중'); load(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state !== 'soon') load(false); });
 load(false);
