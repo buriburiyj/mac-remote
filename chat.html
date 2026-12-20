@@ -583,6 +583,7 @@ function charState(){
   const last = newest && newest.done ? String(newest.state || '') : '';
   const bad = active.some(t => t.state === '정지 요청' || t.state === '오류')
     || (/^(오류|정지)$/.test(last) && fresh(newest.doneAt, 60000));
+  if (active.length && active.every(waitingWake)) return {mode: 'sleep', text: '맥 깨우는 중...', bad: bad};
   if (active.length) return {mode: 'work', text: active[0].text, bad: bad};
   if (pending > 0) return {mode: 'think', text: '생각 중...', bad: bad};
   if (booting) return {mode: 'think', text: '준비 중...', bad: bad};
@@ -716,8 +717,8 @@ function taskView(t){
     desc: '멈췄어요. 다시 시키면 새로 시작해요.'};
   if (st === '정지 요청') return {kind: 'off', label: '정지 중', card: '멈추는 중이에요', title: last || '멈추는 중이에요',
     desc: '맥이 작업을 멈추는 중이에요. 잠깐만 기다려 주세요.'};
-  if (st === '깨우는 중') return {kind: 'run', label: '작업 중', card: '맥을 깨우는 중', title: '맥을 깨우고 있어요',
-    desc: '자고 있는 맥을 깨우고 있어요. 최대 10분 걸릴 수 있어요.'};
+  if (st === '깨우는 중') return {kind: 'run', label: '작업 중', card: '맥 깨우는 중...', title: '맥을 깨우고 있어요',
+    desc: '깨어나면 자동으로 이어서 보낼게요. 최대 10분 걸릴 수 있어요.'};
   if (st === '넘기는 중') return {kind: 'run', label: '작업 중', card: '일을 맡기고 있어요', title: '맥에 일을 맡기고 있어요',
     desc: '작업을 넘겼어요. 곧 시작해요.'};
   return {kind: 'run', label: '작업 중', card: last || '일을 하고 있어요', title: last || '일을 하고 있어요',
@@ -827,7 +828,7 @@ function drawSheet(t){
   if (t.question && !t.done){ ask.hidden = false; $('tsQ').textContent = t.question; } else { ask.hidden = true; $('tsQ').textContent = ''; }
   const stop = $('tsStop');
   stop.hidden = !!t.done;
-  stop.disabled = !!t.done || !t.id || t.state === '정지 요청';
+  stop.disabled = !!t.done || (!t.id && !waitingWake(t)) || t.state === '정지 요청';
   stop.textContent = t.state === '정지 요청' ? '■ 멈추는 중..' : '■ 정지';
   $('tsClose').hidden = !t.done;
 }
@@ -862,21 +863,50 @@ async function wakeMac(t){
   } catch (e) {}
 }
 
+// A task that is held on the phone until the Mac wakes up (not sent yet, so no id)
+function waitingWake(t){ return !t.done && !t.id && t.state === '깨우는 중'; }
+
 async function runTask(text){
   const t = { id: '', text: text, t0: Date.now(), state: '넘기는 중', step: 0, steps: [], result: '', question: '',
     done: false, woke: false, startedAt: 0, poll: null };
   TASKS.unshift(t); storeTasks();
   makeTaskCard(t);
-  // 1) 자고 있으면 먼저 깨운다
+  // 1) 자고 있으면 먼저 깨우고, 깨어난 뒤에 넘긴다 (대화가 멈추지 않게 기다리지 않음)
   try {
     const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
-    if (r.ok){ const d = await r.json(); if (macAwake(d) === false) await wakeMac(t); }
+    if (r.ok){ const d = await r.json(); if (macAwake(d) === false){ await wakeMac(t); sendWhenAwake(t); return; } }
   } catch (e) {}
-  // 2) 작업 넘기기
+  await postTask(t);
+}
+
+async function sendWhenAwake(t){
+  // t0 기준 10분. 앱을 다시 열었을 때 오래된 일이 뒤늦게 실행되지 않게 먼저 확인한다
+  while (!t.done){
+    if (Date.now() - t.t0 > 10 * 60000){
+      t.state = '오류'; t.result = '맥이 깨어나지 않아서 보내지 못했어요. 맥을 확인하고 다시 시켜 주세요.';
+      finishTask(t); return;
+    }
+    try {
+      const r = await fetch(API + '/mac', { headers: { Authorization: 'Bearer ' + cfg.pw }, cache: 'no-store' });
+      if (t.done) return;
+      // 비밀번호 오류·잠금은 더 묻지 않고 /task 응답으로 알린다
+      if (r.status === 401 || r.status === 429) break;
+      if (r.ok && macAwake(await r.json()) === true){ macAsleep = false; break; }
+    } catch (e) {}
+    await new Promise(res => setTimeout(res, 10000));
+  }
+  if (t.done) return;
+  // 보내는 도중 앱이 닫혀도 두 번 보내지 않게 상태를 먼저 저장한다
+  t.state = '넘기는 중'; drawTask(t); storeTasks();
+  await postTask(t);
+}
+
+// 2) 작업 넘기기
+async function postTask(t){
   try {
     const r = await fetch(API + '/task', { method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.pw },
-      body: JSON.stringify({ text: text }) });
+      body: JSON.stringify({ text: t.text }) });
     if (r.status === 401){ t.state = '오류'; t.result = '비밀번호가 맞지 않아요. ≡ → 설정에서 다시 넣어 주세요.'; t.done = true; drawTask(t); storeTasks(); return; }
     if (r.status === 429){ t.state = '오류'; t.result = '지금은 잠깐 막혔어요. 10분 뒤에 다시 보내 주세요.'; t.done = true; drawTask(t); storeTasks(); return; }
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -884,7 +914,7 @@ async function runTask(text){
     t.id = d.id || '';
     if (d.woke || macAwake({ state: d.mac_state }) === false) t.woke = true;
     if (!t.id){ t.state = '오류'; t.result = '작업 번호를 받지 못했어요.'; t.done = true; drawTask(t); storeTasks(); return; }
-    if (t.state !== '깨우는 중') t.state = '넘겼어요';
+    t.state = '넘겼어요';
     drawTask(t); storeTasks();
     startPoll(t);
   } catch (e) {
@@ -956,6 +986,8 @@ async function answerTask(t, ans){
   if (!t.done) startPoll(t);
 }
 async function stopTask(t){
+  // 아직 보내기 전이면 서버에 알릴 것 없이 여기서 취소한다
+  if (waitingWake(t)){ t.state = '정지'; finishTask(t); return; }
   if (!t.id || t.done) return;
   t.state = '정지 요청'; t.stopAt = Date.now(); drawTask(t);
   try {
@@ -996,6 +1028,7 @@ function settleTasks(){
     TASKS.push(t);
     makeTaskCard(t);
     if (!t.done && t.id) startPoll(t);
+    else if (waitingWake(t)) sendWhenAwake(t);
   });
 }
 
